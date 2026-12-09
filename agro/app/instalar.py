@@ -168,17 +168,18 @@ def migrate(source: Path, target: Path | None = None) -> list[str]:
 
 
 def clean_projects() -> list[str]:
-    """Quita de la lista los proyectos cuya carpeta ya no existe (el propio AGRO se reancla a esta copia)."""
+    """Quita de la lista los proyectos cuya carpeta ya no existe. El propio AGRO siempre se reancla a esta
+    copia: la instalación nueva trabaja sobre sí misma, no sobre la carpeta de la que se copiaron los datos."""
     path = load_settings().data_dir / "proyectos.json"
     if not path.is_file():
         return []
     data = json.loads(path.read_text(encoding="utf-8"))
     kept, dropped = [], []
     for item in data.get("projects", []):
-        if Path(item.get("root", "")).is_dir():
-            kept.append(item)
-        elif item.get("name") == registry.HOME_PROJECT:
+        if item.get("name") == registry.HOME_PROJECT:
             kept.append({**item, "root": str(PROJECT_ROOT)})
+        elif Path(item.get("root", "")).is_dir():
+            kept.append(item)
         else:
             dropped.append(item.get("name", ""))
     if not kept:

@@ -25,7 +25,7 @@ def test_migration_brings_settings_and_chats_but_not_logs_caches_or_keys(tmp_pat
     for name in ("motor.json", "cuadrillas.json", "servidor.log", "sesion.token", "mcp-claude-code.json"):
         (source / name).write_text("{}")
     (source / "proyectos.json").write_text(json.dumps({"active": "Perdido", "projects": [
-        {"name": "AGRO", "root": str(tmp_path / "no-existe")}, {"name": "Perdido", "root": str(tmp_path / "x")},
+        {"name": "AGRO", "root": str(source)}, {"name": "Perdido", "root": str(tmp_path / "x")},
         {"name": "Real", "root": str(tmp_path)}]}))
     instalar.migrate(source)
     data = load_settings().data_dir
@@ -35,7 +35,8 @@ def test_migration_brings_settings_and_chats_but_not_logs_caches_or_keys(tmp_pat
     assert not (data / "webview" / "EBWebView" / "Default" / "Cache").exists()
     projects = json.loads((data / "proyectos.json").read_text())
     assert [item["name"] for item in projects["projects"]] == ["AGRO", "Real"] and projects["active"] == "AGRO"
-    assert Path(projects["projects"][0]["root"]).is_dir()       # el propio AGRO, reanclado a esta copia
+    # el propio AGRO se reancla a esta copia aunque la carpeta de la que vienen los datos siga existiendo
+    assert projects["projects"][0]["root"] == str(instalar.PROJECT_ROOT)
 
 
 def test_the_owner_name_is_set_at_install(tmp_path: Path) -> None:
