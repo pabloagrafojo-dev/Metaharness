@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d16">
+<title>AGRO</title><link rel="icon" href="favicon.ico"><link rel="icon" type="image/svg+xml" href="agro.svg"><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="icon-btn" id="sidebarToggle" title="Contraer navegación">☰</button>
+    <a class="brand" href="#home"><span class="brand-mark" data-agro-avatar>A</span><span><b>AGRO</b><small>TU ENCARGADO</small></span></a>
+    <div class="workspace-tabs" id="workspaceTabs" role="tablist" aria-label="Espacios de trabajo. Selecciona una pestaña para cambiar el proyecto activo, su repositorio, rama, modelo y memoria. Pulsa el nombre para abrir su contexto.">
+      <button class="icon-btn add-tab" id="addWorkspace" title="Nuevo espacio">＋</button>
+    </div>
+    <button class="workspace-context-chip" id="workspaceContextButton" title="Ver el contexto del espacio activo">
+      <span class="workspace-context-pip"></span><span><small class="workspace-context-kicker">CONTEXTO ACTIVO · PULSA PARA VER</small><b id="activeWorkspaceLabel">AGRO</b><small id="activeWorkspaceRepo"></small></span><span class="context-chevron">⌄</span>
+    </button>
+    <div class="top-actions">
+      <button class="model-chip" id="modelButton">✧ <span id="modelName">Qwen · Local</span>⌄</button>
+      <span class="engine-state"><i class="status-dot warn"></i> Motor…</span>
+      <div class="window-peek-anchor" id="windowPeekAnchor">
+        <button class="icon-btn window-gallery-trigger" id="windowGalleryButton" title="Explorar espacios y ventanas · Ctrl+Shift+E" aria-label="Explorar ventanas">▦</button>
+        <section class="window-peek hidden" id="windowPeek" aria-label="Vista rápida de módulos">
+          <div class="window-peek-head"><span class="eyebrow">VISTA RÁPIDA</span><small id="windowPeekPosition">01 / 12</small></div>
+          <div class="window-peek-art" id="windowPeekArt"><i></i><i></i><i></i></div>
+          <div class="window-peek-copy"><b id="windowPeekTitle">Inicio</b><p id="windowPeekDescription">Calendario, agenda y trabajo pendiente.</p></div>
+          <div class="window-peek-actions"><button class="btn small" id="windowPeekPrev" aria-label="Vista anterior">‹</button><button class="btn small" id="windowPeekOpen">Abrir vista ↗</button><button class="btn small" id="windowPeekNext" aria-label="Vista siguiente">›</button></div>
+        </section>
+      </div>
+      <button class="icon-btn" id="commandButton" title="Buscar · Ctrl+K">⌕</button>
+      <button class="icon-btn" id="notifications" title="Avisos">♧</button>
+      <button class="avatar-btn" id="profileButton" title="Configuración">P</button>
+    </div>
+  </header>
+  <div class="body">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-caption">ESPACIO DE TRABAJO</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-page="home"><span>⌂</span><b>Inicio</b></button>
+        <button class="nav-item" data-page="development"><span>⌘</span><b>Desarrollo</b></button>
+        <button class="nav-item" data-page="code"><span>&lt;/&gt;</span><b>Editor de código</b></button>
+        <button class="nav-item" data-page="memory"><span>◉</span><b>Memoria</b></button>
+        <button class="nav-item" data-page="flows"><span>⑂</span><b>Flujos de trabajo</b></button>
+        <button class="nav-item" data-page="board"><span>▧</span><b>Pizarra visual</b></button>
+        <button class="nav-item" data-page="agents"><span>✧</span><b>Agentes</b></button>
+        <button class="nav-item" data-page="skills"><span>▤</span><b>Skills</b></button>
+        <button class="nav-item" data-page="connectors"><span>⌁</span><b>Conectores</b></button>
+        <button class="nav-item" data-page="repository"><span>▣</span><b>Repositorio</b></button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="nav-caption">SISTEMA</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-page="settings"><span>⚙</span><b>Configuración</b></button>
+        <button class="nav-item" data-page="help"><span>?</span><b>Ayuda y guía</b></button>
+      </nav>
+      <div class="engine-card"><div><i class="status-dot warn"></i><b>Motor…</b></div><small>llama.cpp</small><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    </aside>
+    <main class="main">
+      <div class="page-scroll" id="pageRoot">
+        <!-- INICIO · AGENDA Y CENTRO DE TRABAJO -->
+        <section class="page home-page" data-view="home">
+          <div class="home-topline">
+            <div><div class="eyebrow">CENTRO DE MANDO · <span class="workspace-name">AGRO</span></div><h1>Tu agenda de trabajo</h1><p>Proyectos, revisiones y decisiones importantes en un solo lugar.</p></div>
+            <div class="home-top-actions"><span class="home-date-chip" id="homeTodayLabel">Hoy</span><button class="btn" data-go="board">▧ Abrir pizarra</button><button class="primary-btn" data-action="calendar-add">＋ Nuevo evento</button></div>
+          </div>
+          <div class="calendar-command-row">
+            <div class="calendar-title-group"><div class="calendar-orb">◷</div><div><span class="eyebrow">PLANIFICACIÓN</span><h2 id="calendarMonthLabel">Calendario</h2><small>Tu agenda en este proyecto</small></div></div>
+            <div class="calendar-toolbar">
+              <button class="icon-btn" data-calendar-nav="prev" aria-label="Periodo anterior">‹</button>
+              <button class="btn small" data-calendar-today>Hoy</button>
+              <button class="icon-btn" data-calendar-nav="next" aria-label="Periodo siguiente">›</button>
+              <div class="calendar-view-switch"><button class="active" data-calendar-view="month">Mes</button><button data-calendar-view="week">Semana</button><button data-calendar-view="agenda">Agenda</button></div>
+            </div>
+          </div>
+          <div class="home-calendar-layout">
+            <section class="calendar-surface" aria-label="Calendario de trabajo">
+              <div class="calendar-weekdays"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+              <div class="calendar-grid" id="calendarGrid" role="grid" aria-label="Días del calendario"></div>
+              <div class="calendar-legend"><span><i class="cal-dot blue"></i> Desarrollo</span><span><i class="cal-dot violet"></i> Revisión</span><span><i class="cal-dot green"></i> Entrega</span><span><i class="cal-dot amber"></i> Personal</span></div>
+            </section>
+            <aside class="agenda-rail">
+              <section class="agenda-day-card">
+                <div class="agenda-date-head"><div><span class="eyebrow">DÍA SELECCIONADO</span><h3 id="agendaSelectedDate">Hoy</h3></div><span class="agenda-day-number" id="agendaDayNumber">19</span></div>
+                <div id="agendaEvents" class="agenda-events"></div>
+                <button class="text-btn" data-action="calendar-add">＋ Añadir a este día</button>
+              </section>
+              <section class="quick-capture-card">
+                <div class="quick-capture-head"><div><span class="eyebrow">CAPTURA RÁPIDA</span><h3>Notas adhesivas</h3></div><button class="icon-btn" data-action="home-note-add" title="Añadir post-it">＋</button></div>
+                <p class="quick-capture-subtitle">Ideas que no quieres perder mientras trabajas.</p>
+                <div class="home-postit-stack" id="homePostitStack"></div>
+                <button class="text-btn" data-go="board">Abrir pizarra completa ↗</button>
+              </section>
+            </aside>
+          </div>
+          <section class="home-section-block">
+            <div class="home-section-heading"><div><span class="eyebrow">RETOMA EL HILO</span><h2>Continuar trabajando</h2><p>Vuelve a los espacios donde dejaste trabajo en curso.</p></div><div class="rail-controls"><button class="rail-arrow" data-rail-scroll="workspaceRail" data-direction="-1">‹</button><button class="rail-arrow" data-rail-scroll="workspaceRail" data-direction="1">›</button></div></div>
+            <div class="rail-track workspace-rail" id="workspaceRail">
+              <button class="rail-card add-workspace-card" data-action="add-workspace"><span class="rail-card-icon">＋</span><strong>Abrir proyecto</strong><small>Una carpeta de tu PC con su propio cerebro</small><span class="rail-card-bottom">Abrir <b>↗</b></span></button>
+            </div>
+          </section>
+          <div class="home-lower-deck">
+            <section class="home-deck-section">
+              <div class="home-section-heading"><div><span class="eyebrow">POR RESOLVER</span><h2>Cosas pendientes</h2><p>Dudas de AGRO y propuestas del cerebro que esperan tu visto bueno.</p></div><span class="badge" id="homePendingCount">—</span></div>
+              <div class="pending-list" id="homePending"></div>
+            </section>
+            <section class="home-deck-section">
+              <div class="home-section-heading"><div><span class="eyebrow">AUTOMATIZACIÓN</span><h2>Máquinas listas</h2><p>Flujos reutilizables que puedes ejecutar cuando quieras.</p></div><button class="text-btn" data-go="flows">Ver todas ↗</button></div>
+              <div class="rail-track home-machine-rail" id="machineRail"><div class="empty-state"><b>Aún no hay máquinas guardadas</b><small>Diseña una en Flujos de trabajo y aparecerá aquí.</small></div></div>
+            </section>
+          </div>
+          <section class="home-section-block home-activity-section">
+            <div class="home-section-heading"><div><span class="eyebrow">SEÑALES DEL SISTEMA</span><h2>Actividad reciente</h2><p>Lo último que ha hecho AGRO en este proyecto.</p></div><div class="rail-controls"><button class="rail-arrow" data-rail-scroll="activityRail" data-direction="-1">‹</button><button class="rail-arrow" data-rail-scroll="activityRail" data-direction="1">›</button></div></div>
+            <div class="rail-track activity-rail" id="activityRail"></div>
+          </section>
+        </section>
+
+        <!-- DESARROLLO -->
+        <section class="page hidden" data-view="development">
+          <div class="page-heading"><div><div class="eyebrow">ESPACIO DE INGENIERÍA · <span class="workspace-name">AGRO</span></div><h1>Desarrollo</h1><p>Trabaja con el agente principal, revisa cambios y consulta el contexto del repositorio.</p></div><div class="heading-actions"><span class="badge good">● <span id="devBranchLabel">—</span></span><button class="btn" data-action="dev-refresh">↻ Actualizar</button></div></div>
+          <div class="dev-layout">
+            <aside class="panel file-panel"><div class="panel-head"><h3>Explorador</h3></div><input class="field-input" id="devTreeFilter" placeholder="⌕ Filtrar en esta carpeta…"><div class="tree" id="devTree"><p class="muted">Cargando…</p></div><div class="divider"></div><div class="label-caps">PROYECTO</div><div class="context-row">Carpeta <b id="devRoot">—</b></div><div class="context-row">Cerebro <b id="devBrainPages">—</b></div></aside> <section class="dev-center"><div class="panel dev-toolbar"><div class="segmented"><button class="segment active" data-dev-tab="chat">Conversación</button><button class="segment" data-dev-tab="changes">Cambios</button><button class="segment" data-dev-tab="terminal">Órdenes</button></div></div>
+              <div class="panel chat-panel" id="devChatPanel"><div class="chat-messages" id="chatMessages" data-untrusted><p class="empty-state" id="devChatEmpty">Pide a AGRO lo que necesites en este proyecto: leer, buscar, cambiar código, ejecutar pruebas o recordar algo. Te pedirá permiso según el modo elegido.</p></div><form class="composer" id="devComposer"><textarea id="devMessage" placeholder="Describe el siguiente cambio, pregunta por el código o pide una revisión…"></textarea><div class="composer-footer"><div id="devComposerTools"></div><button class="primary-btn" type="submit">Enviar ↗</button></div></form></div>
+              <div class="panel code-panel hidden" id="devChangesPanel"><div class="panel-head"><div><b>Cambios sin confirmar</b><small id="devChangesStatus">—</small></div></div><pre id="devDiff"></pre></div> <div class="panel terminal-panel hidden" id="devTerminalPanel"><div class="panel-head"><h3>Órdenes ejecutadas por AGRO</h3></div><pre id="devCommands"></pre></div> </section>
+            <aside class="panel inspector"><div class="panel-head"><h3>Actividad de AGRO</h3></div><div class="activity" id="devActivity"></div></aside>
+          </div>
+        </section>
+
+        <!-- EDITOR DE CÓDIGO: entorno de ingeniería con asistente persistente a la derecha -->
+        <section class="page hidden code-page" data-view="code">
+          <div class="code-page-head">
+            <div class="code-title-block">
+              <div class="eyebrow">ENTORNO DE INGENIERÍA · <span class="workspace-name">AGRO</span></div>
+              <h1><span class="code-title-mark">&lt;/&gt;</span> Editor de código</h1>
+              <p>Editor integrado, contexto de proyecto y asistente de IA siempre visible.</p>
+            </div>
+            <div class="code-head-actions">
+              <span class="git-branch-chip"><span>⑂</span> <span id="codeBranchLabel">—</span></span>
+              <button class="btn small" data-code-action="toggle-bottom">Órdenes de AGRO</button>
+            </div>
+          </div>
+          <div class="code-workbench" id="codeWorkbench">
+            <aside class="code-activity-rail" aria-label="Vistas del editor">
+              <button class="active" data-code-rail="explorer" title="Explorador">▤</button>
+              <button data-code-rail="search" title="Buscar">⌕</button>
+              <button data-code-rail="git" title="Control de código fuente">⑂</button>
+              <button data-code-rail="outline" title="Estructura del archivo">☷</button>
+              <span class="rail-spacer"></span>
+              <button data-code-rail="settings" title="Configuración del editor">⚙</button>
+            </aside>
+            <aside class="code-explorer panel" id="codeExplorer">
+              <div class="code-side-head"><div><span class="label-caps">EXPLORADOR</span><b id="codeExplorerTitle">—</b></div><div class="code-side-actions"><button title="Nuevo archivo" data-code-action="new-file">＋</button><button title="Actualizar árbol" data-code-action="refresh-tree">⟳</button></div></div>
+              <label class="code-search-field"><span>⌕</span><input id="codeFileSearch" placeholder="Buscar archivos…"><kbd>⌘ P</kbd></label>
+              <div class="code-side-dynamic hidden" id="codeSideDynamic"></div><div class="code-tree" id="codeTree"></div>
+              <div class="explorer-footer"><span id="codeProjectLabel">—</span></div>
+            </aside>
+            <section class="code-main-column">
+              <div class="code-editor-tabs" id="codeEditorTabs">
+                <button class="editor-tab-add" data-code-action="new-file" title="Abrir archivo">＋</button>
+              </div>
+              <div class="code-toolbar">
+                <div class="code-breadcrumbs"><span id="codeBreadcrumbDir"></span><strong id="codeBreadcrumbFile">Ningún archivo abierto</strong><span id="codeSymbolName"></span></div>
+                <div class="code-tools"><button data-code-action="find" title="Buscar en archivo">⌕</button><button data-code-action="format" title="Quitar espacios al final de las líneas">⇄</button><button data-code-action="word-wrap" title="Alternar ajuste de línea">↵</button><button data-code-action="font-down" title="Reducir tamaño">A−</button><button data-code-action="font-up" title="Aumentar tamaño">A+</button><button data-code-action="save" title="Guardar (Ctrl+S)">↧ Guardar</button></div>
+              </div>
+              <div class="code-editor-stage" id="codeEditorStage">
+                <div class="code-gutter" id="codeLineNumbers" aria-hidden="true"></div>
+                <div class="code-source-wrap" id="codeSourceWrap">
+                  <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
+                  <textarea class="code-source" id="codeSource" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código"></textarea>
+                </div>
+                <aside class="code-minimap" aria-label="Minimapa del archivo"><canvas id="codeMinimap" width="96" height="360"></canvas><span class="minimap-viewport"></span></aside>
+              </div>
+              <section class="code-bottom-panel" id="codeBottomPanel">
+                <div class="bottom-panel-head"><div class="bottom-tabs"><button class="active" data-bottom-tab="output">ÓRDENES DE AGRO</button></div><div class="bottom-actions"><button data-code-action="toggle-bottom" title="Ocultar panel">⌄</button></div></div>
+                <div class="bottom-content" id="codeBottomContent"></div>
+              </section>
+              <div class="code-statusbar"><span><i class="status-dot"></i> AGRO</span><span id="codeStatusFile">—</span><span>UTF-8</span><span id="codeStatusCursor">Ln 1, Col 1</span></div>
+            </section>
+            <div class="code-ai-resizer" id="codeAiResizer" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Cambiar ancho del panel de IA" title="Arrastra para ajustar el panel de IA"></div>
+            <aside class="code-ai-dock panel" id="codeAiDock">
+              <div class="ai-dock-head"><div class="ai-identity"><span class="ai-orb" data-agro-avatar="chatty"><i></i></span><div><b>AGRO</b><small><i class="status-dot"></i> En contexto · <span id="aiModelLabel">—</span></small></div></div><div class="ai-session-tools"><select id="codeChatSessionSelect" aria-label="Conversación del proyecto"><option value="main">Conversación principal</option></select><button class="icon-btn" id="codeChatNew" title="Nuevo chat del proyecto" aria-label="Nuevo chat">＋</button></div><div class="code-side-actions"><button data-code-action="ai-clear" title="Vaciar conversación activa">↻</button></div></div>
+              <div class="ai-dock-tabs"><button class="active" data-ai-tab="chat">CHAT</button><button data-ai-tab="changes">CAMBIOS</button></div>
+              <div class="ai-dock-body" id="aiDockChat" data-ai-pane="chat">
+                
+                <div class="ai-messages" id="codeAiMessages" data-untrusted></div>
+                <div class="ai-quick-actions"><button data-ai-prompt="Explica la arquitectura de este archivo y sus dependencias.">✦ Explicar</button><button data-ai-prompt="Propón pruebas para cubrir los casos límite de este archivo.">✓ Añadir tests</button><button data-ai-prompt="Revisa este código buscando errores y riesgos de regresión.">⌕ Revisar</button><button data-ai-prompt="Propón una refactorización pequeña y compatible.">↗ Refactor</button></div>
+                <form class="ai-composer" id="codeAiForm"><textarea id="codeAiPrompt" rows="3" placeholder="Pregunta sobre el código o describe un cambio…"></textarea><div class="ai-composer-foot"><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> para enviar</span><button type="submit" class="primary-btn small">Enviar ↗</button></div></form>
+              </div>
+              
+              <div class="ai-dock-body hidden" data-ai-pane="changes" id="aiDockChanges"><p class="muted" id="aiDockChangesStatus">—</p><pre id="aiDockDiff"></pre></div>
+              
+            </aside>
+          </div>
+        </section>
+
+        <!-- MEMORIA -->
+        <section class="page hidden" data-view="memory">
+          <div class="page-heading"><div><div class="eyebrow">CONOCIMIENTO DEL PROYECTO</div><h1>Memoria del sistema</h1><p>Explora decisiones, componentes, tareas y relaciones. Cada nodo conserva origen y estado de validación.</p></div><div class="heading-actions"><button class="btn" data-action="memory-activity">◷ Actividad</button><button class="btn" data-action="memory-recall">⌕ Buscar recuerdos</button><button class="btn" data-action="memory-review">✓ Revisión</button><button class="primary-btn" data-action="memory-add">＋ Añadir página</button></div></div>
+          <div class="memory-layout explorer-collapsed details-collapsed"><aside class="panel memory-filter"><h3>Explorador</h3><input class="field-input" id="memorySearch" placeholder="⌕ Buscar en memoria…"><div class="label-caps">TIPO DE PÁGINA</div><label><input type="checkbox" checked data-filter="concepto"><i class="color-dot" style="background:#66aaff"></i> Conceptos</label><label><input type="checkbox" checked data-filter="decision"><i class="color-dot" style="background:#f0ba67"></i> Decisiones</label><label><input type="checkbox" checked data-filter="proceso"><i class="color-dot" style="background:#4ad39b"></i> Procesos</label><label><input type="checkbox" checked data-filter="arquitectura"><i class="color-dot" style="background:#a78bff"></i> Arquitectura</label><label><input type="checkbox" checked data-filter="skill"><i class="color-dot" style="background:#57d6e8"></i> Skills</label><label><input type="checkbox" checked data-filter="herramienta"><i class="color-dot" style="background:#3fc9b0"></i> Herramientas</label><label><input type="checkbox" checked data-filter="agente"><i class="color-dot" style="background:#ffb35c"></i> Agentes</label><label><input type="checkbox" checked data-filter="orden"><i class="color-dot" style="background:#c7e86a"></i> Órdenes de trabajo</label><label><input type="checkbox" checked data-filter="preferencia"><i class="color-dot" style="background:#ff8fb8"></i> Preferencias</label><label><input type="checkbox" checked data-filter="fuente"><i class="color-dot" style="background:#9aa6b8"></i> Fuentes</label><label><input type="checkbox" checked data-filter="sesion"><i class="color-dot" style="background:#6f7a8c"></i> Sesiones</label><label><input type="checkbox" checked data-filter="pregunta"><i class="color-dot" style="background:#e8edf5"></i> Preguntas resueltas</label><div class="label-caps">ESTADO</div><label><input type="checkbox" checked data-status-filter="validated"> <i class="status-dot"></i> Validada</label><label><input type="checkbox" checked data-status-filter="proposed"> <i class="status-dot warn"></i> Propuesta</label><div class="divider"></div><div class="stat-row">Páginas <b id="memoryNodeStat">—</b></div><div class="stat-row">Relaciones <b id="memoryEdgeStat">—</b></div><div class="stat-row">Pendientes <b id="memoryPendingStat">—</b></div><div class="stat-row">Leído a las <b id="memorySyncStat">—</b></div></aside>
+            <section class="panel graph-panel" id="memoryGraphPanel">
+              <div class="graph-tools">
+                <div class="graph-title-tools"><span class="badge live-badge"><i class="live-pulse"></i> RED DE CONOCIMIENTO</span><span class="graph-view-label">Campo neuronal 3D</span><span class="graph-inline-help">3D · MMB orbitar · rueda zoom · RMB desplazar</span></div>
+                <div class="graph-control-cluster" aria-label="Controles de visualización">
+                  <button class="btn small graph-drawer-toggle" id="memoryExplorerToggle" title="Mostrar u ocultar explorador">☷ Explorar</button><button class="icon-btn" id="graphZoomOut" title="Alejar">−</button><output id="graphZoomValue">100%</output><button class="icon-btn" id="graphZoomIn" title="Acercar">＋</button>
+                  <span class="control-divider"></span>
+                  <button class="icon-btn" id="graphRotateLeft" title="Giro horizontal −15°">↶</button>
+                  <button class="icon-btn" id="graphRotateRight" title="Giro horizontal +15°">↷</button>
+                  <button class="icon-btn" id="graphPitchUp" title="Inclinar hacia arriba">⌃</button>
+                  <button class="icon-btn" id="graphPitchDown" title="Inclinar hacia abajo">⌄</button>
+                  <button class="icon-btn active" id="graphSpinToggle" title="Alternar rotación automática">⟳</button>
+                  <button class="icon-btn active" id="graphEnergyToggle" title="Alternar energía visual" aria-pressed="true">ϟ</button><button class="btn small graph-drawer-toggle" id="graphShuffle" title="Recolocar las páginas en el espacio; las relaciones no cambian">↻ Recolocar</button>
+                  <label class="graph-speed-control" title="Velocidad de rotación"><span>SPD</span><input id="graphSpeedRange" type="range" min="0.2" max="2.5" step="0.1" value="1"><output id="graphSpeedLabel">1.0×</output></label>
+                  <button class="btn small graph-drawer-toggle" id="memoryDetailsToggle" title="Mostrar u ocultar detalle">◈ Detalle</button><button class="icon-btn" id="graphFullscreen" title="Expandir red">⛶</button>
+                  <button class="icon-btn" id="graphReset" title="Centrar y restablecer">⌖</button>
+                </div>
+              </div>
+              <div class="graph-hud"><span><i class="hud-dot cyan"></i> Campo activo</span><span id="graphPointerHint">ROTAR: botón central + arrastrar (o arrastrar fondo) · DESPLAZAR: botón derecho / Shift+arrastrar · ZOOM: rueda · ALT+arrastrar: mover nodo</span><span id="graphNodeCount">—</span></div>
+              <canvas id="memoryGraph3D" tabindex="0" aria-label="Mapa neuronal tridimensional interactivo. Mantén pulsado el botón central del ratón y arrastra para orbitar; también puedes arrastrar el fondo con el botón izquierdo. Usa la rueda para acercar o alejar. Mantén el botón derecho o Shift y arrastra para desplazar. Haz clic en un nodo para seleccionarlo. Usa Alt y arrastra un nodo para recolocarlo."></canvas>
+              <svg id="memoryGraph" class="memory-graph-legacy" viewBox="0 0 760 560" aria-hidden="true">
+                <defs>
+                  <radialGradient id="graphCoreGradient"><stop offset="0%" stop-color="#b7e8ff"/><stop offset="38%" stop-color="#6a9dff"/><stop offset="100%" stop-color="#6254ef" stop-opacity=".12"/></radialGradient>
+                  <filter id="electricGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <g id="graphViewport"><g id="graphEdges"></g><g id="graphEnergy"></g><g id="graphNodes"></g></g>
+              </svg>
+              <div class="graph-tooltip" id="graphTooltip" role="status"></div><div class="graph-gesture-dock" aria-label="Ayuda de navegación"><span><kbd>MMB</kbd> Orbitar</span><span><kbd>Rueda</kbd> Zoom</span><span><kbd>RMB</kbd> Desplazar</span><span><kbd>Alt</kbd> + arrastrar · Mover nodo</span></div>
+              <div class="graph-legend"><span><i class="legend-dot architecture"></i> Arquitectura</span><span><i class="legend-dot task"></i> Tareas</span><span><i class="legend-dot document"></i> Documentación</span><span><i class="legend-dot decision"></i> Decisiones</span><span><i class="legend-dot code"></i> Código</span></div>
+              <div class="graph-compass" aria-hidden="true"><span>N</span><i></i><span>S</span></div>
+            </section>
+            <aside class="panel memory-detail"><div class="panel-head"><h3>Detalle del nodo</h3><span class="badge good">Validado</span></div><div class="detail-symbol" id="memorySymbol">◈</div><h2 id="memoryTitle">Cerebro</h2><p id="memoryDescription">Cargando el cerebro…</p><div class="divider"></div><div class="stat-row">Tipo <b id="memoryType">—</b></div><div class="stat-row">Origen <b id="memorySource">—</b></div><div class="stat-row">Actualizado <b id="memoryUpdated">—</b></div><div class="label-caps">RELACIONES CERCANAS</div><div id="memoryRelations" class="relation-list"></div><button class="btn full" data-action="memory-source">Ver origen</button></aside>
+          </div>
+        </section>
+
+        <!-- FLUJOS -->
+        <section class="page hidden" data-view="flows">
+          <div class="page-heading"><div><div class="eyebrow">AUTOMATIZACIÓN VISUAL</div><h1>Máquinas de trabajo</h1><p>Diseña flujos reutilizables con bloques. Configura agentes, condiciones, herramientas y aprobaciones.</p></div><div class="heading-actions"><button class="btn" data-action="flow-prompt-builder">✧ Crear desde prompt</button><button class="btn" data-action="flow-template">▦ Desde plantilla</button><button class="btn" data-action="flow-new">＋ Nuevo flujo</button><button class="primary-btn" data-action="flow-run">▶ Ejecutar máquina</button></div></div>
+          <div class="flow-layout palette-collapsed inspector-collapsed" id="flowLayout"><aside class="panel flow-palette" id="flowPalette"><div class="panel-head"><h3>Biblioteca de bloques</h3><span class="badge">Arrastra o pulsa</span></div><div class="flow-palette-search"><input id="flowPaletteSearch" placeholder="⌕ Buscar bloque…" aria-label="Buscar bloques"></div><div class="palette-section-label">ENTRADA Y CONTEXTO</div><div class="palette-grid"><button data-add-node="input"><i>⇥</i>Entrada</button><button data-add-node="prompt"><i>✎</i>Prompt</button><button data-add-node="note"><i>▧</i>Nota</button><button data-add-node="memory"><i>◉</i>Memoria</button><button data-add-node="model"><i>◈</i>Modelo</button><button data-add-node="guard"><i>⬡</i>Guardrail</button><button data-add-node="output"><i>⇤</i>Salida</button></div><div class="palette-section-label">CONTROL DE FLUJO</div><div class="palette-grid"><button data-add-node="start"><i>◎</i>Inicio</button><button data-add-node="trigger"><i>ϟ</i>Disparador</button><button data-add-node="condition"><i>◇</i>Condición</button><button data-add-node="parallel"><i>⑂</i>Paralelo</button><button data-add-node="merge"><i>⋈</i>Unir ramas</button><button data-add-node="loop"><i>↻</i>Bucle</button><button data-add-node="wait"><i>◷</i>Esperar</button><button data-add-node="end"><i>⚑</i>Final</button></div><div class="palette-section-label">EJECUCIÓN Y CONOCIMIENTO</div><div class="palette-grid"><button data-add-node="agent"><i>✧</i>Agente IA</button><button data-add-node="skill"><i>▤</i>Skill</button><button data-add-node="tool"><i>⌘</i>Conector</button><button data-add-node="code"><i>&lt;/&gt;</i>Código</button><button data-add-node="review"><i>✓</i>Revisión</button><button data-add-node="memory_write"><i>⌑</i>Escribir memoria</button><button data-add-node="notify"><i>♧</i>Notificar</button><button data-add-node="retry"><i>↻</i>Reintentar</button><button data-add-node="router"><i>⑃</i>Enrutador</button><button data-add-node="subflow"><i>▣</i>Subflujo</button></div><div class="divider"></div><div class="label-caps">PERFILES GUARDADOS</div><div id="profileList"></div></aside>
+            <section class="panel flow-editor"><div class="flow-toolbar">
+              <span class="badge">Flujo: <b id="flowNameLabel">Desarrollo completo</b></span>
+              <div class="flow-toolbar-actions">
+                <button class="btn small" id="flowPaletteToggle" title="Abrir la biblioteca de bloques">▦ Biblioteca</button>
+                <button class="btn small" id="flowInspectorToggle" title="Abrir el inspector del bloque seleccionado">☷ Inspector</button>
+                <button class="icon-btn" id="flowFullscreenToggle" title="Expandir editor">⛶</button>
+                <button class="btn small active" data-flow-mode="nodes">▦ Diagrama</button>
+                <button class="btn small" data-flow-mode="sketch">✎ Pizarra</button>
+                <button class="icon-btn" id="flowUndo" title="Deshacer">↶</button>
+                <button class="icon-btn" id="flowRedo" title="Rehacer">↷</button>
+                <button class="btn" data-action="flow-connect">↗ Conectar nodos</button><button class="btn small" data-action="flow-auto-layout">✦ Auto ordenar</button>
+                <button class="btn small" data-action="flow-validate">✓ Validar</button><button class="btn small" data-action="flow-versions">◷ Versiones</button>
+                <button class="btn" data-action="flow-save">Guardar máquina</button>
+              </div>
+            </div>
+            <div class="flow-canvas" id="flowCanvas"><div class="flow-canvas-hud"><span class="flow-live-indicator"><i class="live-pulse"></i> NODE GRAPH · ACTIVO</span><span id="flowCanvasHint">MMB o Space + arrastrar: mover lienzo · Shift + rueda: horizontal · OUT → IN: cablear</span><div><button type="button" data-flow-zoom="out" title="Alejar">−</button><output id="flowZoomLabel">100%</output><button type="button" data-flow-zoom="in" title="Acercar">＋</button><button type="button" data-flow-zoom="fit" title="Ajustar al lienzo">⌗</button></div></div><div class="flow-stage" id="flowStage"><svg id="flowLines" viewBox="0 0 2650 900" preserveAspectRatio="none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L7 4 L0 8" fill="#75aaff"/></marker></defs><g id="flowEdges"></g></svg><div id="flowNodesLayer" class="flow-nodes-layer"></div></div>
+              <div class="flow-minimap" id="flowMinimap"><div class="minimap-label">MAPA DE MÁQUINA</div><svg viewBox="0 0 150 105" id="flowMiniMapSvg"><g id="flowMiniMapEdges"></g><g id="flowMiniMapNodes"></g></svg></div>
+            </div>
+            </section>
+            <aside class="panel flow-properties" id="flowProperties"><div class="panel-head"><h3>Inspector</h3><span class="badge blue" id="nodeTypeBadge">Nodo</span></div><div class="flow-inspector-tabs"><button class="active" data-flow-inspector="properties">Propiedades</button><button data-flow-inspector="run">Ejecución</button><button data-flow-inspector="history">Historial</button><button data-flow-inspector="assistant">✧ IA</button></div><div id="flowPropertiesPane" data-flow-inspector-pane="properties"><div id="nodeProperties"><p class="muted">Selecciona un bloque para editar sus propiedades.</p></div></div><div class="hidden flow-runtime-pane" data-flow-inspector-pane="run"><div class="runtime-status" id="flowRunStatus"><i class="status-dot"></i><b>Lista para ejecutar</b></div><div class="field"><label for="flowRunRequest">Petición</label><textarea rows="3" id="flowRunRequest" placeholder="Qué quieres que haga esta máquina…"></textarea></div><p class="muted">Se ejecuta la última versión guardada, con el modo de permisos actual. Condición y Enrutador deciden leyendo por qué salida sigue: etiqueta sus conexiones (doble clic) con «Sí»/«No» o con el nombre de cada opción. Esperar pausa los segundos que digas (o hasta que pulses «Seguir ya»). Subflujo ejecuta otra máquina guardada y sigue cuando termina. Bucle y Disparador aún no tienen ejecutor.</p><div class="flow-run-actions"><button class="btn danger small" data-action="flow-stop">Detener</button><button class="primary-btn full" data-action="flow-run">▶ Ejecutar máquina</button></div><div id="flowRunDecision"></div><div class="flow-runtime-log" id="flowRunLog"></div><section class="flow-schedule"><b>Programar o vigilar</b><p class="muted">Arranca sola con la petición de arriba y el modo de permisos actual. Lo que necesite tu visto bueno te espera aquí.</p><div class="field-grid-two"><div class="field"><label for="scheduleKind">Frecuencia</label><select id="scheduleKind"><option value="diaria">Cada día</option><option value="semanal">Algunos días</option><option value="cada_horas">Cada pocas horas</option><option value="al_cambiar">Al cambiar una carpeta</option></select></div><div class="field hidden" id="scheduleFolderField"><label for="scheduleFolder">Carpeta del proyecto</label><input id="scheduleFolder" placeholder="entrada"></div><div class="field" id="scheduleTimeField"><label for="scheduleTime">Hora</label><input id="scheduleTime" type="time" value="09:00"></div><div class="field hidden" id="scheduleHoursField"><label for="scheduleHours">Cada (horas)</label><input id="scheduleHours" type="number" min="1" max="168" value="4"></div></div><div class="schedule-days hidden" id="scheduleDays"><label><input type="checkbox" value="0">L</label><label><input type="checkbox" value="1">M</label><label><input type="checkbox" value="2">X</label><label><input type="checkbox" value="3">J</label><label><input type="checkbox" value="4">V</label><label><input type="checkbox" value="5">S</label><label><input type="checkbox" value="6">D</label></div><button class="btn small full" data-action="flow-schedule">◷ Programar esta máquina</button><div id="flowSchedules"></div></section></div><div class="hidden flow-runtime-pane" data-flow-inspector-pane="history"><button class="btn full" data-action="flow-versions">Ver versiones guardadas en esta sesión</button></div>
+              <div class="hidden flow-assistant-pane" data-flow-inspector-pane="assistant" id="flowAssistantPane">
+                <div class="flow-ai-intro"><span class="ai-orb" data-agro-avatar="chatty"><i></i></span><div><b>Diseñar con AGRO</b><small>Lee la máquina guardada y la cambia con tu permiso</small></div></div>
+                <p class="muted">Pide un cambio y AGRO leerá la última versión guardada, te explicará lo que propone y la guardará con maquina_guardar (en «Preguntar siempre» te pide permiso antes). Al guardar, el lienzo se recarga.</p>
+                <div class="flow-ai-suggestions"><button class="btn small" data-flow-ai-prompt="Después del paso que cambia código, añade una condición que compruebe si pasan las pruebas; si no pasan, un paso que las arregle antes de seguir.">◇ Comprobar pruebas</button><button class="btn small" data-flow-ai-prompt="Revisa este flujo y señala ciclos, nodos sin salida, permisos excesivos y pasos sin evidencia.">✓ Revisar máquina</button><button class="btn small" data-flow-ai-prompt="Añade aprobaciones humanas en todos los pasos que puedan modificar el repositorio o ejecutar comandos externos.">◈ Añadir controles</button></div>
+                <div class="flow-ai-messages" id="flowAIMessages"></div>
+                <form id="flowAIForm" class="flow-ai-form"><textarea id="flowAIPrompt" rows="3" placeholder="Pide un cambio en la máquina…"></textarea><button class="primary-btn small" type="submit">Proponer ↗</button></form>
+                
+              </div></aside>
+          </div>
+          
+        </section>
+
+        <!-- PIZARRA VISUAL · DIAGRAMAS RÁPIDOS -->
+        <section class="page hidden" data-view="board">
+          <div class="page-heading board-page-heading"><div><div class="eyebrow">ESPACIO VISUAL · <span class="workspace-name">AGRO</span></div><h1>Pizarra visual</h1><p>Piensa con formas, texto, flechas y notas. Organiza una idea antes de convertirla en código o en una máquina.</p></div><div class="heading-actions"><span class="badge blue" id="boardObjectCount">0 objetos</span><button class="btn" data-board-action="save">Guardar pizarra</button><button class="btn" data-board-action="to-flow">↗ Convertir en máquina</button><button class="primary-btn" data-board-action="send">✧ Enviar esquema a IA</button></div></div>
+          <div class="board-workbench">
+            <div class="board-toolbar" role="toolbar" aria-label="Herramientas de pizarra">
+              <div class="board-tool-cluster">
+                <button class="board-tool active" data-board-tool="select" title="Seleccionar (V)"><span>↖</span><small>Seleccionar</small></button>
+                <button class="board-tool" data-board-tool="hand" title="Mover lienzo (H)"><span>✥</span><small>Desplazar</small></button>
+                <button class="board-tool" data-board-tool="pen" title="Lápiz (P)"><span>✎</span><small>Lápiz</small></button>
+                <button class="board-tool" data-board-tool="eraser" title="Borrador (E)"><span>▱</span><small>Borrar</small></button>
+              </div>
+              <div class="board-tool-cluster">
+                <button class="board-tool" data-board-tool="text" title="Texto (T)"><span>T</span><small>Texto</small></button>
+                <button class="board-tool" data-board-tool="sticky" title="Post-it (N)"><span>▤</span><small>Post-it</small></button>
+                <button class="board-tool" data-board-tool="rect" title="Rectángulo (R)"><span>□</span><small>Cuadro</small></button>
+                <button class="board-tool" data-board-tool="ellipse" title="Círculo (O)"><span>◯</span><small>Círculo</small></button>
+                <button class="board-tool" data-board-tool="diamond" title="Rombo (D)"><span>◇</span><small>Rombo</small></button><button class="board-tool" data-board-tool="frame" title="Marco o grupo (G)"><span>▣</span><small>Marco</small></button>
+              </div>
+              <div class="board-tool-cluster">
+                <button class="board-tool" data-board-tool="arrow" title="Flecha (A)"><span>↗</span><small>Flecha</small></button>
+                <button class="board-tool" data-board-tool="multiarrow" title="Multiflecha: clic para puntos, doble clic para terminar"><span>⤴</span><small>Multiflecha</small></button>
+                <button class="board-tool" data-board-tool="line" title="Línea (L)"><span>／</span><small>Línea</small></button>
+              </div>
+              <div class="board-tool-cluster board-style-tools">
+                <label class="board-color-label" title="Color"><input type="color" id="boardColor" value="#72a9ff"><span>Color</span></label>
+                <label class="board-range-label" title="Grosor de línea"><span>Grosor</span><input type="range" id="boardStroke" min="1" max="12" value="3"></label>
+                <label class="board-fill-label"><input type="checkbox" id="boardFill"><span>Relleno</span></label>
+              </div>
+              <div class="board-tool-cluster board-action-tools">
+                <button class="icon-btn" data-board-action="undo" title="Deshacer (Ctrl+Z)">↶</button><button class="icon-btn" data-board-action="redo" title="Rehacer (Ctrl+Y)">↷</button><button class="icon-btn" data-board-action="delete" title="Eliminar seleccionado (Supr)">⌫</button><button class="icon-btn" data-board-action="grid" title="Alternar cuadrícula">▦</button><button class="icon-btn" data-board-action="zoom-out" title="Alejar">−</button><output id="boardZoomLabel">100%</output><button class="icon-btn" data-board-action="zoom-in" title="Acercar">＋</button><button class="icon-btn" data-board-action="fit" title="Ajustar lienzo">⌗</button><button class="icon-btn" data-board-action="export" title="Exportar PNG">⇩</button>
+              </div>
+            </div>
+            <div class="board-main-row">
+              <div class="board-canvas-shell" id="boardCanvasShell">
+                <div class="board-canvas-topline"><span><i class="status-dot blue"></i> LIENZO INFINITO · <b id="boardCurrentTool">Seleccionar</b></span><span id="boardHint">Arrastra para seleccionar y mover · rueda para zoom · espacio + arrastrar para desplazar</span></div>
+                <svg id="ideaBoardSvg" class="idea-board-svg" viewBox="0 0 1600 1000" xmlns="http://www.w3.org/2000/svg" aria-label="Pizarra interactiva para crear esquemas visuales">
+                  <defs>
+                    <pattern id="boardDots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="rgba(148,177,214,.24)"/></pattern>
+                    <marker id="boardArrowHead" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M1 1 L10 6 L1 11" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+                    <filter id="boardStickyShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#020814" flood-opacity=".22"/></filter>
+                  </defs>
+                  <rect id="boardBackground" x="-4000" y="-4000" width="10000" height="10000" fill="url(#boardDots)"/>
+                  <g id="boardObjectsLayer" data-untrusted></g><g id="boardPreviewLayer"></g>
+                </svg>
+                <div class="board-empty-hint hidden" id="boardEmptyHint"><span>✦</span><b>Empieza con una idea</b><small>Elige una herramienta, coloca un post-it o dibuja la primera conexión.</small></div>
+                <div class="board-canvas-footer"><span id="boardPointerCoords">x: 0 · y: 0</span><span>V Selección · T Texto · N Post-it · A Flecha · P Lápiz</span><span id="boardSelectionLabel">Sin selección</span></div>
+              </div>
+              <aside class="board-inspector" id="boardInspector">
+                <div class="board-inspector-head"><div><span class="eyebrow">PROPIEDADES</span><h3>Inspector</h3></div><span class="badge" id="boardSelectionType">Lienzo</span></div>
+                <div id="boardInspectorContent" class="board-inspector-content"><div class="board-inspector-empty"><span>⌖</span><b>Selecciona un elemento</b><small>Podrás editar su texto, color, posición y estilo.</small></div></div>
+                <div class="board-inspector-foot"><button class="btn full" data-board-action="duplicate">Duplicar elemento</button><button class="btn full" data-board-action="bring-front">Traer al frente</button></div>
+              </aside>
+            </div>
+          </div>
+          <div class="board-bottom-rail"><div><span class="eyebrow">IDEAS RÁPIDAS</span><b>Plantillas para empezar</b></div><button class="board-template" data-board-template="architecture">Arquitectura de sistema</button><button class="board-template" data-board-template="sequence">Flujo de proceso</button><button class="board-template" data-board-template="brainstorm">Lluvia de ideas</button><button class="board-template" data-board-template="blank">Lienzo vacío</button></div>
+        </section>
+
+        <!-- AGENTES -->
+        <section class="page hidden" data-view="agents">
+          <div class="page-heading"><div><div class="eyebrow">EJECUCIÓN COORDINADA</div><h1>Agentes</h1><p>AGRO lleva la obra y reparte trabajo entre las cuadrillas autorizadas. Todos comparten el cerebro del proyecto.</p></div><div class="heading-actions"><button class="primary-btn" data-go="development">Hablar con AGRO</button></div></div>
+          <div class="agent-page-grid">
+            <section class="panel card-pad" id="agroAgentCard"><div class="panel-head"><h3>AGRO</h3><span class="badge good">Encargado</span></div><p class="modal-body-copy">Asistente principal. Trabaja en el proyecto activo con el modelo local y las funciones que permite el modo de permisos.</p><dl class="engine-facts agent-facts"></dl></section>
+            <section class="panel card-pad"><div class="panel-head"><h3>Cuadrillas</h3></div><p class="muted">AGRO solo encarga trabajo a las que autorices, con los mismos permisos que tenga en ese momento. Antes de usar una, comprueba que su versión instalada tiene las opciones que necesita.</p><div id="crewList"><p class="muted">Buscando cuadrillas en este PC…</p></div></section>
+          </div>
+        </section>
+
+        <!-- SKILLS -->
+        <section class="page hidden" data-view="skills">
+          <div class="page-heading"><div><div class="eyebrow">CAPACIDADES REUTILIZABLES</div><h1>Skills</h1><p>Procedimientos que AGRO sabe aplicar. Viven en el cerebro: los globales valen para todo y los del proyecto, solo aquí.</p></div><div class="heading-actions"><button class="primary-btn" data-action="skill-create">＋ Crear skill</button></div></div>
+          <div class="panel filter-bar"><input class="field-input" id="skillSearch" placeholder="⌕ Buscar skills…"><select id="skillCategory"><option value="todo">Global y proyecto</option><option value="global">Global</option><option value="proyecto">Este proyecto</option></select><span class="badge" id="skillCount">—</span></div>
+          <div class="resource-grid" id="skillGrid"></div>
+        </section>
+
+        <!-- CONECTORES -->
+        <section class="page hidden" data-view="connectors">
+          <div class="page-heading"><div><div class="eyebrow">HERRAMIENTAS</div><h1>Conectores</h1><p>Servidores MCP que dan a AGRO herramientas de otras aplicaciones. Cada herramienta de un conector pide permiso salvo en modo Automático.</p></div><div class="heading-actions"><button class="primary-btn" data-action="connector-add">＋ Añadir conector MCP</button></div></div>
+          <div id="connectorList"></div>
+          <h3 class="section-title">Funciones integradas</h3>
+          <div class="resource-grid" id="connectorGrid"></div>
+        </section>
+
+        <!-- REPOSITORIO -->
+        <section class="page hidden" data-view="repository">
+          <div class="page-heading"><div><div class="eyebrow">CÓDIGO FUENTE Y CONTROL DE VERSIONES</div><h1>Repositorio</h1><p>Estado git del proyecto activo: cambios pendientes, historial y ramas.</p></div><div class="heading-actions"><span class="badge" id="repoBranchBadge">—</span><button class="btn" data-go="code">&lt;/&gt; Abrir editor</button><button class="btn" data-action="repo-refresh">↻ Actualizar</button></div></div>
+          <div class="repo-layout single">
+            <section class="panel repo-main"><div class="repo-tabs"><button class="repo-tab active" data-repo-tab="changes">Cambios</button><button class="repo-tab" data-repo-tab="history">Historial</button><button class="repo-tab" data-repo-tab="branches">Ramas</button><button class="repo-tab" data-repo-tab="diff">Diff</button></div>
+              <div class="repo-pane" data-repo-pane="changes"><pre id="repoStatus"></pre><form class="repo-commit" id="repoCommitForm"><textarea id="repoCommitMessage" rows="2" placeholder="Qué cambia y por qué…"></textarea><button class="primary-btn small" type="submit">Confirmar todos los cambios</button></form></div>
+              <div class="repo-pane hidden" data-repo-pane="history"><div id="repoHistory"></div></div>
+              <div class="repo-pane hidden" data-repo-pane="branches"><div id="repoBranches"></div></div>
+              <div class="repo-pane hidden" data-repo-pane="diff"><pre id="repoDiff"></pre></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- CONFIGURACIÓN -->
+        <section class="page hidden" data-view="settings">
+          <div class="page-heading"><div><div class="eyebrow">PREFERENCIAS Y SISTEMA</div><h1>Configuración</h1><p>Motor local, permisos, rutas y aspecto. Lo que cambies aquí se guarda de verdad.</p></div></div>
+          <div class="settings-layout"><aside class="panel settings-nav" id="settingsNav"><button class="active" data-settings-tab="engine">Motor local</button><button data-settings-tab="providers">Modelos por API</button><button data-settings-tab="permissions">Permisos</button><button data-settings-tab="paths">Rutas y registros</button><button data-settings-tab="backups">Copias de seguridad</button><button data-settings-tab="appearance">Apariencia</button></aside>
+            <section class="panel settings-content">
+              <div data-settings-pane="engine"><h2>Motor local</h2><p id="engineStateLine">—</p>
+                <div class="setting-row"><div><b>Servidor</b><small>llama-server.exe</small></div><input class="field-input" id="setServer"></div>
+                <div class="setting-row"><div><b>Modelos instalados</b><small>En la carpeta models de tu usuario y en la caché de Hugging Face</small></div><select class="field-input" id="setModelChoice"></select></div>
+                <div class="setting-row"><div><b>Modelo</b><small>Primer fragmento GGUF</small></div><input class="field-input" id="setModel"></div>
+                <div class="setting-row"><div><b>Visión</b><small>Archivo mmproj; vacío para desactivarla</small></div><input class="field-input" id="setVision"></div>
+                <div class="setting-row"><div><b>Contexto</b><small>Tokens (144K = 147456)</small></div><input class="field-input short-input" type="number" id="setContext"></div>
+                <div class="setting-row"><div><b>VRAM libre que se reserva</b><small>MiB que el motor deja sin usar</small></div><input class="field-input short-input" type="number" id="setReserve"></div>
+                <div class="setting-row"><div><b>Hilos de CPU</b><small>Para los expertos en RAM</small></div><input class="field-input short-input" type="number" id="setThreads"></div>
+                <div class="setting-row"><div><b>Núcleos para los hilos</b><small>Máscara hexadecimal (0xFFFF = los 16 primeros núcleos); vacío, los elige Windows</small></div><input class="field-input short-input" id="setCpuMask"></div>
+                <div class="setting-row"><div><b>Lote de lectura</b><small>Tokens por lote: más lee más rápido, pero quita VRAM a la caché</small></div><input class="field-input short-input" type="number" id="setUbatch"></div>
+                <div class="setting-row"><div><b>Fallos de caché que calcula la CPU</b><small>De 0 a 1. Con modelos grandes (Q8), 0.75 es más rápido que subirlos a la GPU</small></div><input class="field-input short-input" type="number" step="0.05" min="0" max="1" id="setMoeShare"></div>
+                <div class="setting-row"><div><b>Puerto</b><small>Servidor local del modelo</small></div><input class="field-input short-input" type="number" id="setPort"></div>
+                <div class="setting-row"><div><b>MTP (predicción de varios tokens)</b><small>Usa la capa MTP del propio modelo para adelantar tokens. Ocupa algo más de VRAM.</small></div><input type="checkbox" id="setMtp"></div>
+                <div class="setting-row"><div><b>Tokens que adelanta MTP</b><small>0 deja el valor de llama.cpp</small></div><input class="field-input short-input" type="number" id="setMtpTokens"></div>
+                <div class="panel-actions"><button class="btn" data-action="engine-panel">Arrancar o parar…</button><button class="btn" data-action="engine-restart">Reiniciar con estos ajustes</button><button class="btn" data-action="engine-measure">Medir velocidad</button><button class="primary-btn" data-action="engine-save">Guardar motor</button></div>
+                <p class="muted">Los cambios se aplican al reiniciar el motor. Al elegir otro modelo se cargan los ajustes medidos para él en este PC, si los hay. La medición usa siempre las mismas peticiones.</p>
+                <h3>Mediciones</h3><div id="engineMeasurements"></div>
+                <h3>Descargar un modelo</h3><p class="muted">AGRO lo descarga de Hugging Face en la carpeta models de tu usuario, se puede reanudar y comprueba cada archivo.</p>
+                <div class="setting-row"><div><b>Repositorio</b><small>Por ejemplo unsloth/Qwen4-35B-A3B-GGUF</small></div><input class="field-input" id="dlRepo" value="unsloth/Qwen4-35B-A3B-GGUF"></div>
+                <div class="setting-row"><div><b>Carpeta (cuantización)</b><small>Por ejemplo UD-Q4_K_M</small></div><input class="field-input short-input" id="dlFolder"></div>
+                <div class="setting-row"><div><b>Visión</b><small>Archivo de la raíz que se añade; vacío para ninguno</small></div><input class="field-input short-input" id="dlExtra" value="mmproj-F16.gguf"></div>
+                <div class="panel-actions"><button class="primary-btn" data-action="download-start">Descargar</button></div>
+                <div id="downloadList"></div></div>
+              <div class="hidden" data-settings-pane="providers"><h2>Modelos por API</h2><p>AGRO usa el modelo local salvo que elijas aquí otro como principal. Las claves se guardan en el Administrador de credenciales de Windows y no se vuelven a mostrar.</p>
+                <div class="setting-row"><div><b>Modelo principal</b><small>Quién responde en los chats de AGRO</small></div><select class="field-input short-input" id="providerPrincipal"></select></div>
+                <div id="providerList"></div>
+                <h3>Añadir o cambiar un proveedor</h3>
+                <div class="setting-row"><div><b>Proveedor</b><small>Rellena la dirección; puedes cambiarla</small></div><select class="field-input short-input" id="providerPreset"></select></div>
+                <div class="setting-row"><div><b>Nombre</b></div><input class="field-input short-input" id="providerName"></div>
+                <div class="setting-row"><div><b>Dirección (https)</b><small>Compatible con la API de OpenAI</small></div><input class="field-input" id="providerUrl"></div>
+                <div class="setting-row"><div><b>Modelo</b><small>El nombre exacto que da el proveedor</small></div><input class="field-input short-input" id="providerModel"></div>
+                <div class="setting-row"><div><b>Clave</b><small>Vacía para conservar la que ya hay</small></div><input class="field-input short-input" type="password" id="providerKey" autocomplete="off"></div>
+                <div class="panel-actions"><button class="primary-btn" data-action="provider-save">Guardar proveedor</button></div></div>
+              <div class="hidden" data-settings-pane="permissions"><h2>Permisos de AGRO</h2><p>El modo se elige también desde el cuadro de mensaje. El código lo aplica: AGRO no puede saltárselo.</p>
+                <div class="setting-row"><div><b>Modo actual</b><small>Se recuerda entre sesiones</small></div><span id="settingsPermissionSlot"></span></div>
+                <table class="permission-table"><thead><tr><th>Modo</th><th>Leer</th><th>Cerebro</th><th>Editar proyecto</th><th>Efecto externo</th></tr></thead><tbody><tr><td>Solo lectura</td><td>sí</td><td>no</td><td>no</td><td>no</td></tr><tr><td>Preguntar siempre</td><td>sí</td><td>sí</td><td>pregunta</td><td>pregunta</td></tr><tr><td>Aceptar ediciones</td><td>sí</td><td>sí</td><td>sí</td><td>pregunta</td></tr><tr><td>Automático</td><td>sí</td><td>sí</td><td>sí</td><td>sí</td></tr></tbody></table>
+                <p class="muted">Lo que necesita permiso explícito se pregunta siempre, en cualquier modo.</p></div>
+              <div class="hidden" data-settings-pane="paths"><h2>Rutas y registros</h2><dl class="engine-facts" id="settingsPaths"></dl></div>
+              <div class="hidden" data-settings-pane="backups"><h2>Copias de seguridad</h2><p>AGRO copia el cerebro y sus datos una vez al día al arrancar. Las claves de API no van en la copia: siguen en el Administrador de credenciales. Las copias antiguas no se borran solas.</p><dl class="engine-facts" id="backupFacts"></dl><div class="panel-actions"><button class="primary-btn" data-action="backup-now">Hacer copia ahora</button></div><div id="backupList"></div></div><div class="hidden" data-settings-pane="appearance"><h2>Apariencia</h2>
+                <div class="setting-row"><div><b>Tu nombre</b><small>Así te llama AGRO</small></div><input class="field-input short-input" id="ownerName" maxlength="60" placeholder="Tu nombre"></div>
+                <div class="setting-row"><div><b>Tema</b><small>Oscuro o claro</small></div><select class="field-input short-input" id="themeSelect"><option value="dark">Oscuro</option><option value="light">Claro</option></select></div>
+                <div class="setting-row"><div><b>Barra lateral compacta</b><small>Solo iconos</small></div><input type="checkbox" id="compactSidebar"></div></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- AYUDA -->
+        <section class="page hidden" data-view="help"><div class="page-heading"><div><div class="eyebrow">CENTRO DE AYUDA</div><h1>Guía de AGRO</h1><p>Qué hace cada parte y qué funciona ya.</p></div></div>
+          <div class="help-grid">
+            <article class="panel card-pad"><span class="resource-icon">◉</span><h2>Proyectos</h2><p>Cada pestaña es una carpeta de tu PC. AGRO solo lee y escribe dentro de ella, y cada proyecto tiene su propio cerebro.</p><button class="btn small" data-action="add-workspace">Abrir proyecto</button></article>
+            <article class="panel card-pad"><span class="resource-icon purple-bg">⌘</span><h2>Cerebro</h2><p>Páginas Markdown enlazadas en la carpeta AGRO\cerebro de tu usuario. AGRO busca antes de trabajar y guarda lo aprendido; las decisiones y preferencias esperan tu visto bueno.</p><button class="btn small" data-go="memory">Abrir memoria</button></article>
+            <article class="panel card-pad"><span class="resource-icon green-bg">⑂</span><h2>Máquinas</h2><p>Flujos de pasos que se guardan en la carpeta flujos/ del proyecto. Se ejecutan con revisiones, condiciones, cuadrillas y esperas; se programan o se disparan al cambiar una carpeta, y hay plantillas para empezar.</p><button class="btn small" data-go="flows">Abrir máquinas</button></article>
+            <article class="panel card-pad"><span class="resource-icon amber-bg">✧</span><h2>AGRO y permisos</h2><p>Tu encargado: lee, busca, edita, ejecuta órdenes y usa git y el cerebro según el modo de permisos. Nunca dice «hecho» sin comprobarlo.</p><button class="btn small" data-go="development">Hablar con AGRO</button></article>
+            <article class="panel card-pad"><span class="resource-icon">⌁</span><h2>Conectores</h2><p>Servidores MCP que dan a AGRO herramientas de otras aplicaciones. Sus secretos van al Administrador de credenciales y cada herramienta pide permiso salvo en Automático.</p><button class="btn small" data-go="connectors">Abrir conectores</button></article>
+            <article class="panel card-pad"><span class="resource-icon purple-bg">♧</span><h2>Avisos y dudas</h2><p>La campana avisa de máquinas que esperan, dudas de AGRO y propuestas del cerebro. Las dudas se contestan en Inicio y la respuesta queda en el cerebro.</p><button class="btn small" data-go="home">Ir a Inicio</button></article>
+            <article class="panel card-pad"><span class="resource-icon">🖱</span><h2>Control del PC</h2><p>AGRO puede ver tu pantalla y usar ratón, teclado y ventanas, pidiéndote permiso según el modo. Para frenarlo al instante, lleva el ratón a la esquina superior izquierda. Nunca toca su propia ventana.</p></article>
+            <article class="panel card-pad"><span class="resource-icon green-bg">🔊</span><h2>Voz</h2><p>De momento AGRO lee sus respuestas en alto con las voces de Windows (botón 🔊). La conversación por voz con voz local llegará tras la prueba de escucha.</p></article>
+            <article class="panel card-pad"><span class="resource-icon amber-bg">⛁</span><h2>Copias</h2><p>Cada día, al arrancar, AGRO copia el cerebro y sus datos en la carpeta AGRO\copias de tu usuario. Las claves de API nunca van en la copia.</p><button class="btn small" data-go="settings">Ver ajustes</button></article>
+          </div>
+          <section class="panel card-pad help-note"><h2>Atajos de teclado</h2><div class="shortcut-list"><span>Paleta de órdenes <kbd>Ctrl + K</kbd></span><span>Enviar mensaje <kbd>Ctrl + Enter</kbd></span><span>Guardar archivo <kbd>Ctrl + S</kbd></span><span>Cerrar diálogo <kbd>Esc</kbd></span></div><div class="divider"></div><p>Registros: data/servidor.log (núcleo), data/motor.log (modelo) y data/aplicacion.log (ventana).</p></section>
+        </section>
+      </div>
+      <footer class="statusbar"><span><span id="statusEngine">Motor: comprobando…</span>　 ·　 <span id="statusBranch">Git: —</span>　 ·　 <span id="statusContext">Contexto: sin conversación</span></span><span><time id="clock">Local</time></span></footer>
+    </main>
+  </div>
+</div>
+<section class="window-gallery hidden" id="windowGallery" role="dialog" aria-modal="true" aria-label="Explorador de ventanas" tabindex="-1">
+  <div class="window-gallery-head"><div><span class="eyebrow">AGRO · ESPACIOS</span><h2>Explora tus espacios</h2><p>Desliza entre ventanas, previsualiza su contenido y abre la que necesitas.</p></div><div class="row"><span class="gallery-position" id="galleryPosition">01 / 12</span><button class="icon-btn" id="windowGalleryClose" aria-label="Cerrar explorador">×</button></div></div>
+  <div class="window-gallery-stage"><button class="gallery-arrow prev" id="galleryPrev" aria-label="Ventana anterior">‹</button><div class="window-gallery-track" id="windowGalleryTrack"></div><button class="gallery-arrow next" id="galleryNext" aria-label="Ventana siguiente">›</button></div>
+  <div class="window-gallery-foot"><small>Rueda · Flechas · Arrastrar · Enter para abrir · Esc para cerrar</small><div class="row"><button class="btn" id="galleryOpenPreview">Vista previa</button><button class="primary-btn" id="galleryOpenActive">Abrir ventana ↗</button></div></div>
+</section>
+<div class="toast-region" id="toastRegion" aria-live="polite"></div>
+<div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true"><section class="modal"><div class="modal-head"><h2 id="modalTitle">Acción</h2><button class="icon-btn" id="modalClose">×</button></div><div id="modalBody"></div><div class="modal-actions"><button class="btn" id="modalCancel">Cancelar</button><button class="primary-btn" id="modalConfirm">Confirmar</button></div></section></div>
+<div class="command-overlay hidden" id="commandOverlay"><section class="command-box"><input id="commandInput" class="field-input" placeholder="Buscar pantalla o acción…"><div id="commandList"></div><footer>↑ ↓ para navegar · Enter para abrir · Esc para cerrar</footer></section></div>
+<!-- La interfaz va en scripts clásicos por partes; comparten ámbito y se cargan en este orden. -->
+<script src="js/01-base.js"></script>
+<script src="js/02-navegacion.js"></script>
+<script src="js/03-memoria.js"></script>
+<script src="js/04-memoria-3d.js"></script>
+<script src="js/05-maquinas.js"></script>
+<script src="js/06-editor.js"></script>
+<script src="js/07-maquinas-inspector.js"></script>
+<script src="js/08-fondo.js"></script>
+<script src="js/09-conversacion.js"></script>
+<script src="js/10-recursos.js"></script>
+<script src="js/11-acciones.js"></script>
+<script src="js/12-ajustes.js"></script>
+<script src="js/13-interfaz-viva.js"></script>
+<script src="js/14-inicio.js"></script>
+<script src="js/15-datos-proyecto.js"></script>
+<script src="js/16-capacidades.js"></script>
+<script src="js/17-arranque.js"></script>
+<script src="js/18-avatar.js"></script>
+</body></html>

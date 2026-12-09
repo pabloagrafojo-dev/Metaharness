@@ -1,0 +1,18 @@
+[package]
+name = "agro"
+version = "1.0.0"
+edition = "2021"
+description = "Ventana de escritorio de Metaharness (AGRO) para Windows"
+publish = false
+
+[[bin]]
+name = "agro"
+path = "src/main.rs"
+
+[dependencies]
+tao = "0.38"
+wry = "0.58"
+
+[profile.release]
+codegen-units = 4
+strip = true

@@ -1,0 +1,24 @@
+[project]
+name = "metaharness"
+version = "1.0.0"
+description = "Taller de software local para Windows: AGRO dirige un equipo de agentes de IA con memoria compartida, revisión independiente y permisos en código"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "pabloagrafojo-dev" }]
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q -p no:cacheprovider"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

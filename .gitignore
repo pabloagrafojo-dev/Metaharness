@@ -1,0 +1,21 @@
+models/
+data/
+.strata-data/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+launcher/target/
+launcher/compilacion.log
+/AGRO.exe
+/WebView2Loader.dll
+launcher/instalar.log
+
+launcher/iconos.log
+
+# Máquinas y datos de uso local, y paquetes de versión
+flujos/
+dist/
+*.log
