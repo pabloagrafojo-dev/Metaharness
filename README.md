@@ -45,7 +45,7 @@ Y todo eso **sin depender de la nube**: el modelo principal corre en tu tarjeta 
 
 - Windows 10 u 11 de 64 bits.
 - Para el motor local: una GPU NVIDIA con 8 GB de VRAM o más (24 GB para los modelos grandes) y 32 GB de RAM recomendados. Sin GPU NVIDIA puedes usar AGRO con modelos por API.
-- Espacio para los modelos: de 5 a 40 GB según el que elijas.
+- Espacio para el modelo: de unos 13 a 40 GB según la calidad que elijas.
 - Los agentes externos son opcionales: Metaharness detecta los que tengas instalados (Claude Code, Antigravity, Codex, OpenCode, Hermes) y no guarda sus claves; cada uno usa su propio inicio de sesión.
 
 ## Instalación
@@ -58,7 +58,7 @@ El instalador, paso a paso y preguntando antes de descargar nada:
 - instala [uv](https://docs.astral.sh/uv/) y Python 3.12 si no los tienes;
 - comprueba Microsoft Edge WebView2;
 - descarga Metaharness en `%LOCALAPPDATA%\Programs\Metaharness`;
-- descarga la versión de llama.cpp que corresponde a tu tarjeta (CUDA o CPU);
+- descarga la versión de llama.cpp que corresponde a tu tarjeta NVIDIA (CUDA);
 - te propone modelos según tu VRAM y descarga el que elijas desde Hugging Face;
 - te pregunta tu nombre (para que AGRO te llame por él), deja todo configurado y crea el acceso directo en el escritorio.
 
