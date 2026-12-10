@@ -92,3 +92,18 @@ def test_a_command_that_times_out_takes_its_children_with_it(workspace: Workspac
         shell.run_command(workspace, {"command": command, "timeout_s": 1})
     time.sleep(3.5)
     assert not marker.exists()
+
+
+@pytest.mark.parametrize("command", [
+    "git add -A", "git add .", "cd x; git add -A; git commit -m 'todo'", "git -C repo add --all",
+    "git commit -am 'todo'", "git commit -a -m x", "git add -u", 'git add -- .'])
+def test_nothing_is_staged_or_committed_all_at_once(workspace: Workspace, command: str) -> None:
+    with pytest.raises(ToolError, match="uno a uno"):
+        shell.run_command(workspace, {"command": command})
+
+
+@pytest.mark.parametrize("command", [
+    "git add -- src/a.ts tests/a.test.ts", "git commit -m 'arregla a.ts'", "git commit --amend -m x",
+    "git status", "git -c core.pager=cat log -1"])
+def test_explicit_paths_are_fine(command: str) -> None:
+    assert not shell.broad_git(command)

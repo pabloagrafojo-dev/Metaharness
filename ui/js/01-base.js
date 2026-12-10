@@ -33,6 +33,17 @@ const cloneData = (value) => JSON.parse(JSON.stringify(value));
 const finiteNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 // Clic sobre un control de la propia interfaz. Lo pintado desde archivos o respuestas (pizarra, chat, código) va
 // dentro de [data-untrusted]: aunque alguien colara ahí un data-action o data-ai-prompt, no se obedece.
+// Baja la conversación hasta lo último que ha entrado, por encima de la caja de texto fija: la conversación crece
+// dentro de la página, así que no basta con desplazar su propio contenedor.
+const revealLatest = (container) => {
+  if (!container) return;
+  container.scrollTop = container.scrollHeight;
+  const last = container.lastElementChild;
+  if (!last || typeof last.scrollIntoView !== 'function') return;
+  const composer = container.parentElement?.querySelector('#devComposer, #codeAiForm, .composer, .ai-composer');
+  last.style.scrollMarginBottom = `${(composer?.offsetHeight || 0) + 18}px`;
+  (window.requestAnimationFrame || setTimeout)(() => last.scrollIntoView({ block: 'end', behavior: 'smooth' }));
+};
 const trustedTarget = (event, selector) => {
   const element = event.target.closest?.(selector);
   return element && !element.closest('[data-untrusted]') ? element : null;

@@ -5,12 +5,16 @@ import pytest
 from agro.harnesses import crews, workorders
 from agro.policy.modes import Mode
 
+_TROUBLE: dict[str, set[str]] = {}
+
 
 @pytest.fixture
 def team(monkeypatch):
     """Claude Code, Antigravity y Codex listas; cada encargo apunta quién lo hizo y en qué modo."""
     calls: list[tuple[str, Mode, str]] = []
     exhausted: set[str] = set()
+    half_done: set[str] = set()       # entregan un informe a medias, sin veredicto
+    denied: set[str] = set()          # sin ventana, les deniegan un permiso
     for name in ("Claude Code", "Antigravity", "Codex"):
         crews.set_authorized(name, True)
     monkeypatch.setattr(crews, "inspect", lambda crew, mode=Mode.AUTO: {"installed": True, "compatible": True,
@@ -25,9 +29,14 @@ def team(monkeypatch):
         calls.append((name, mode, task))
         if name in exhausted:
             return crews.processes.subprocess.CompletedProcess(arguments, 1, "", "quota exceeded")
-        return crews.processes.subprocess.CompletedProcess(arguments, 0, f"informe de {name}", "")
+        if name in half_done:
+            return crews.processes.subprocess.CompletedProcess(arguments, 0, f"miro los archivos… ({name})", "")
+        if name in denied:
+            return crews.processes.subprocess.CompletedProcess(arguments, 0, "jetski: no output produced", "")
+        return crews.processes.subprocess.CompletedProcess(arguments, 0, f"informe de {name}\nVeredicto: aceptar", "")
     monkeypatch.setattr(crews.processes, "run", fake_run)
     monkeypatch.setattr(crews.processes, "run_tree", fake_run)
+    _TROUBLE["half_done"], _TROUBLE["denied"] = half_done, denied
     return calls, exhausted
 
 
@@ -202,7 +211,7 @@ def test_after_user_answers_a_reviewed_order_can_be_accepted_once(team, tmp_path
 
 def test_work_changed_after_its_review_is_not_accepted(team, tmp_path: Path, monkeypatch) -> None:
     seen = iter(["huella-revisada", "huella-distinta"])
-    monkeypatch.setattr(workorders, "_fingerprint", lambda workspace: next(seen))
+    monkeypatch.setattr(workorders, "_fingerprint", lambda workspace, scope=(): next(seen))
     order = workorders.open_order("Mi Proyecto", "Cambio tardío", "Hacer Y.", "pasa")
     workorders.assign("Mi Proyecto", order.id, "construir", tmp_path, Mode.AUTO, 30, crew="Claude Code")
     workorders.assign("Mi Proyecto", order.id, "revisar", tmp_path, Mode.AUTO, 30)
@@ -234,3 +243,86 @@ def test_the_reviewer_sees_the_work_even_if_the_builder_committed_it(tmp_path: P
     workorders.assign("Mi Proyecto", order.id, "construir", tmp_path, Mode.AUTO, 30, crew="Claude Code")
     workorders.assign("Mi Proyecto", order.id, "revisar", tmp_path, Mode.AUTO, 30)
     assert "print('tetris')" in seen[0]
+
+
+def _git_repo(path: Path):
+    """El repositorio va en una subcarpeta: en las pruebas, datos y cerebro de AGRO viven en tmp_path."""
+    import subprocess
+    path.mkdir()
+
+    def git(*arguments: str) -> None:
+        subprocess.run(["git", "-c", "user.name=p", "-c", "user.email=p@x", *arguments], cwd=path, check=True,
+                       capture_output=True)
+    git("init", "-q")
+    (path / "base.txt").write_text("base\n", encoding="utf-8")
+    git("add", "base.txt"); git("commit", "-qm", "base")       # noqa: E702
+    return git
+
+
+def _reviewed_order(path: Path, monkeypatch, files: str = "") -> str:
+    def crew(task, mode, workspace, timeout, **kwargs):
+        if kwargs.get("specialty") == "revisar":
+            return "Codex", "Veredicto: todo bien."
+        (path / "src").mkdir(exist_ok=True)
+        (path / "src" / "app.py").write_text("print('hola')\n", encoding="utf-8")
+        return "Claude Code", "Hecho."
+    monkeypatch.setattr(crews, "delegate_best", crew)
+    order = workorders.open_order("Mi Proyecto", "Huella " + files, "Hacer app.", "existe src/app.py", files)
+    workorders.assign("Mi Proyecto", order.id, "construir", path, Mode.AUTO, 30, crew="Claude Code")
+    workorders.assign("Mi Proyecto", order.id, "revisar", path, Mode.AUTO, 30)
+    return order.id
+
+
+def test_docs_and_committing_what_was_reviewed_do_not_need_another_review(tmp_path: Path, monkeypatch) -> None:
+    tmp_path = tmp_path / "obra"
+    git = _git_repo(tmp_path)
+    order = _reviewed_order(tmp_path, monkeypatch)
+    (tmp_path / "TIMELINE.md").write_text("# Cierre de la orden\n", encoding="utf-8")
+    git("add", "src/app.py", "TIMELINE.md"); git("commit", "-qm", "app y registro")     # noqa: E702
+    assert "Veredicto anotado" in workorders.verdict("Mi Proyecto", order, "aceptar", "Probado.", tmp_path)
+
+
+def test_a_code_change_after_the_review_needs_another_review(tmp_path: Path, monkeypatch) -> None:
+    tmp_path = tmp_path / "obra"
+    _git_repo(tmp_path)
+    order = _reviewed_order(tmp_path, monkeypatch)
+    (tmp_path / "src" / "app.py").write_text("print('adiós')\n", encoding="utf-8")
+    with pytest.raises(workorders.OrderError, match="ha cambiado desde que se revisó"):
+        workorders.verdict("Mi Proyecto", order, "aceptar", "Probado.", tmp_path)
+
+
+def test_work_of_another_order_on_other_files_does_not_count(tmp_path: Path, monkeypatch) -> None:
+    tmp_path = tmp_path / "obra"
+    _git_repo(tmp_path)
+    order = _reviewed_order(tmp_path, monkeypatch, "src/, tests/")
+    (tmp_path / "ui").mkdir()
+    (tmp_path / "ui" / "pantalla.ts").write_text("export {}\n", encoding="utf-8")     # otra cuadrilla, en paralelo
+    before = workorders._fingerprint(tmp_path, ("src/", "tests/"))
+    assert "Veredicto anotado" in workorders.verdict("Mi Proyecto", order, "aceptar", "Probado.", tmp_path)
+    (tmp_path / "src" / "otro.py").write_text("x = 1\n", encoding="utf-8")       # dentro de la orden, sí cuenta
+    assert workorders._fingerprint(tmp_path, ("src/", "tests/")) != before
+
+
+def test_the_files_line_of_an_order_gives_its_scope() -> None:
+    files = "src/modelo/, src\\ui\\plano.ts, `tests/` y TIMELINE.md"
+    order = workorders.open_order("Mi Proyecto", "Alcance", "x", "y", files)
+    assert workorders._scope(order) == ("src/modelo/", "src/ui/plano.ts", "tests/", "TIMELINE.md")
+    other = workorders.open_order("Mi Proyecto", "Sin alcance", "x", "y")
+    assert workorders._scope(other) == ()
+
+
+def test_a_review_left_half_done_or_denied_passes_to_the_next_reviewer(team, tmp_path: Path) -> None:
+    calls, _ = team
+    _TROUBLE["half_done"].add("Antigravity")
+    order = workorders.open_order("Mi Proyecto", "A medias", "Hacer Z.", "pasa")
+    workorders.assign("Mi Proyecto", order.id, "construir", tmp_path, Mode.AUTO, 30, crew="Claude Code")
+    report = workorders.assign("Mi Proyecto", order.id, "revisar", tmp_path, Mode.AUTO, 30)
+    assert report.startswith("Revisión de Codex") and [call[0] for call in calls[-2:]] == ["Antigravity", "Codex"]
+    assert "Revisión incompleta de Antigravity" in workorders.load("Mi Proyecto", order.id).body
+    _TROUBLE["half_done"].clear()
+    _TROUBLE["denied"].add("Antigravity")
+    order = workorders.open_order("Mi Proyecto", "Denegada", "Hacer W.", "pasa")
+    workorders.assign("Mi Proyecto", order.id, "construir", tmp_path, Mode.AUTO, 30, crew="Claude Code")
+    report = workorders.assign("Mi Proyecto", order.id, "revisar", tmp_path, Mode.AUTO, 30, crew="Antigravity")
+    assert report.startswith("Revisión de Codex")
+    assert "Revisión fallida de Antigravity" in workorders.load("Mi Proyecto", order.id).body

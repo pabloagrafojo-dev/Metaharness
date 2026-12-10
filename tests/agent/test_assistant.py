@@ -180,9 +180,62 @@ def test_running_out_of_steps_ends_with_an_honest_report(project: Path, engine, 
     monkeypatch.setattr(assistant, "MAX_STEPS", 2)
     seen = engine(tool_call("read_file", path="nota.txt"), tool_call("read_file", path="nota.txt"),
                   says("Leí nota.txt dos veces; me falta cambiarla."))
-    turn = assistant.send("lee y cambia", Mode.AUTO)
+    turn = assistant.send("lee y cambia", Mode.ACCEPT_EDITS)
     assert turn["reply"] == "Leí nota.txt dos veces; me falta cambiarla."
     assert turn["steps"][-1]["tool"] == "pasos" and "se acabaron los pasos" in seen[-1][-1]["content"]
+
+
+def test_in_automatic_a_turn_goes_on_with_another_stretch_of_steps(project: Path, engine, monkeypatch) -> None:
+    monkeypatch.setattr(assistant, "MAX_STEPS", 2)
+    engine(tool_call("read_file", path="nota.txt"), tool_call("read_file", path="nota.txt"),
+           tool_call("read_file", path="nota.txt"), says("Leída tres veces, sin pararme a pedir «sigue»."))
+    turn = assistant.send("lee", Mode.AUTO)
+    assert turn["reply"] == "Leída tres veces, sin pararme a pedir «sigue»."
+    assert [step["tool"] for step in turn["steps"]] == ["read_file", "pasos", "read_file", "read_file"]
+
+
+def test_a_crew_working_in_parallel_reports_back_into_the_same_turn(project: Path, engine, monkeypatch) -> None:
+    import threading
+
+    from agro.harnesses import background
+    from agro.tools import crews as crew_tools
+
+    release = threading.Event()
+
+    def slow_crew(*_, **__):
+        release.wait(5)
+        return "Claude Code", "Claude Code entregó su informe: login arreglado."
+    monkeypatch.setattr(crew_tools.crews, "delegate_best", slow_crew)
+    monkeypatch.setattr(assistant, "WAIT_SLICE_S", 0.05)
+    seen = engine(tool_call("delegar", encargo="Arregla el login", cuadrilla="Claude Code", en_paralelo=True),
+                  tool_call("read_file", path="nota.txt"),
+                  says("Mientras, he leído la nota. Espero a Claude Code."),
+                  says("Claude Code arregló el login; lo verifico en la siguiente orden."))
+    threading.Timer(0.3, release.set).start()
+    turn = assistant.send("arregla el login y lee la nota", Mode.AUTO)
+    assert turn["reply"] == "Claude Code arregló el login; lo verifico en la siguiente orden."
+    assert "En marcha en paralelo" in seen[1][-1]["content"]
+    assert "login arreglado" in seen[-1][-1]["content"] and "en paralelo" in seen[-1][-1]["content"]
+    assert not background.running(turn["session"])
+
+
+def test_two_builds_on_the_same_files_never_run_at_once() -> None:
+    from agro.harnesses import background
+
+    gate = __import__("threading").Event()
+    first = background.start("s", "construir A", lambda: gate.wait(5) and "hecho", ("src/modelo/",), builds=True)
+    with pytest.raises(background.BackgroundError, match="ya está escribiendo"):
+        background.start("s", "construir B", lambda: "hecho", ("src/modelo/tipos.ts",), builds=True)
+    other = background.start("s", "construir C", lambda: "hecho", ("src/ui/",), builds=True)
+    review = background.start("s", "revisar A", lambda: "visto", ("src/modelo/",))
+    gate.set()
+    import time
+    for _ in range(100):
+        if not background.running("s"):
+            break
+        time.sleep(0.05)
+    labels = {job.label for job in background.collect("s")}
+    assert labels == {"construir A", "construir C", "revisar A"} and first.id != other.id != review.id
 
 
 def test_stop_right_after_the_model_asks_for_functions_keeps_the_session_usable(project: Path, engine,

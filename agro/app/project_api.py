@@ -113,7 +113,7 @@ def repository(query: dict[str, str]) -> dict[str, Any]:
 def commit(payload: dict[str, Any]) -> dict[str, Any]:
     """Commit hecho por el usuario desde Repositorio (no pasa por los permisos de AGRO: lo decide él)."""
     workspace = current_workspace()
-    result = git.git_commit(workspace, {"message": str(payload.get("message", ""))})
+    result = git.commit_everything(workspace, str(payload.get("message", "")))
     audit.record(AuditEntry("usuario", "git_commit", workspace.name, "write", "libre", "usuario", result))
     return {"result": result, **repository({})}
 

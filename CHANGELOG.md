@@ -2,6 +2,20 @@
 
 Los cambios relevantes de cada versión. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Añadido
+- Encargos en paralelo: AGRO lanza órdenes, revisiones y delegaciones en segundo plano (`en_paralelo`) y sigue coordinando; lo que devuelve cada cuadrilla entra solo en la conversación. Dos construcciones a la vez solo si los archivos de sus órdenes no se pisan. Nueva función `encargos` para ver o esperar.
+- En Automático, un turno sigue con nuevos tramos de pasos en vez de pararse a pedir «sigue», y no termina mientras queden cuadrillas trabajando.
+- AGRO presenta el plan de un encargo grande, junta en una sola pregunta todo lo que necesita decidido y después reparte el trabajo.
+
+### Cambiado
+- La huella de lo revisado es el contenido del código de la orden: retocar documentación, hacer commit de lo revisado o cambios de otras órdenes ya no obligan a otra revisión.
+- Si una revisora falla o deja el informe sin veredicto, la revisión pasa sola a la siguiente.
+- Antigravity: en Automático construye en modo `auto` con su caja de seguridad (puede pasar pruebas); al revisar se le avisa de no lanzar órdenes y AGRO le da lectura de la carpeta del proyecto.
+- Los commits de AGRO van siempre con rutas: `git_commit` exige `paths` y `run_command` rechaza `git add -A`, `git add .` y `git commit -a`. El botón Confirmar de la vista Repositorio sigue confirmando todo.
+- Al enviar un mensaje, la conversación baja hasta él por encima de la caja de texto.
+
 ## [1.0.0] · 2026-12-09
 
 Primera versión pública.

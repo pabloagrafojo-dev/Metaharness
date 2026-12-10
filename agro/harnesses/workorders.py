@@ -43,8 +43,10 @@ REVIEW_TASK = (
     "compáralos con "
     "el objetivo y el criterio de terminado. Entrega una lista de hallazgos, cada uno con archivo y línea, "
     "gravedad (bloquea, importante, menor) y la corrección o mejora que propones. Si todo está bien, dilo y di "
-    "cómo lo has comprobado."
+    "cómo lo has comprobado. Termina con una línea «Veredicto: aceptar» o «Veredicto: devolver»."
 )
+VERDICT_LINE = re.compile(r"veredicto\s*[:：]", re.IGNORECASE)
+REVIEW_TRIES = 3            # si una revisora falla o deja el informe a medias, pasa a la siguiente
 BUILD_TASK = "Haz el trabajo de esta orden hasta cumplir el criterio de terminado y compruébalo."
 FIX_TASK = ("Corrige el trabajo de esta orden según las revisiones y el veredicto de AGRO que están en su "
             "historial. Corrige solo lo señalado y vuelve a comprobarlo con el criterio de terminado.")
@@ -214,24 +216,65 @@ def _save(project: str, page: Page, phase: str | None = None, add: tuple[str, st
     return page
 
 
-def _fingerprint(workspace: Path | None) -> str:
-    """Huella del trabajo tal como está (commit actual, archivos cambiados y diff): si cambia después de la
-    revisión, lo aceptado ya no es lo revisado."""
+DOC_SUFFIXES = (".md", ".markdown", ".txt", ".rst")
+ANY_FILES = "los que haga falta, dentro del proyecto"
+
+
+def _is_doc(path: str) -> bool:
+    """Documentación: retocarla después de la revisión no cambia lo que se revisó del código."""
+    return path.lower().endswith(DOC_SUFFIXES) or path.startswith(("docs/", "doc/"))
+
+
+def _scope(page: Page) -> tuple[str, ...]:
+    """Las rutas de la línea «Archivos» de la orden (carpetas con / o archivos). Vacío: todo el proyecto."""
+    match = re.search(r"^Archivos: ?(.*)$", page.body, re.MULTILINE)
+    if not match or ANY_FILES in match.group(1):
+        return ()
+    found = []
+    for part in re.split(r"[,;]|\s+y\s+", match.group(1)):
+        part = part.strip().strip("`'\"«»").replace("\\", "/").removeprefix("./")
+        if part and " " not in part and part not in (".", "/"):
+            found.append(part)
+    return tuple(found)
+
+
+def scope_of(project: str, order_id: str) -> tuple[str, ...]:
+    """Los archivos de una orden, para no lanzar a la vez dos construcciones que se pisen."""
+    return _scope(load(project, order_id))
+
+
+def _in_scope(path: str, scope: tuple[str, ...]) -> bool:
+    return not scope or any(path == item.rstrip("/") or path.startswith(item.rstrip("/") + "/") for item in scope)
+
+
+def _fingerprint(workspace: Path | None, scope: tuple[str, ...] = ()) -> str:
+    """Huella del código tal como está en disco: el contenido de cada archivo de la orden (o de todo el proyecto
+    si la orden no los dice), sin la documentación. No cambia al hacer commit de lo revisado, ni al retocar un
+    .md, ni porque otra orden toque otros archivos; sí en cuanto cambia una línea del código revisado."""
     if workspace is None:
         return ""
     from ..tools.git import SAFE_CONFIG, SAFE_ENV
 
-    def git(*arguments: str) -> str:
+    def git(*arguments: str, stdin: str | None = None) -> str | None:
         try:
             done = processes.run(["git", *SAFE_CONFIG, *arguments], cwd=workspace,
+                                 **({"input": stdin} if stdin is not None else {}),
                                  env=processes.child_environment(SAFE_ENV), capture_output=True, text=True,
-                                 encoding="utf-8", errors="replace", timeout=30)
+                                 encoding="utf-8", errors="replace", timeout=60)
         except (OSError, processes.subprocess.SubprocessError):
-            return ""
-        return done.stdout if done.returncode == 0 else ""
-    seen = git("rev-parse", "HEAD") + git("status", "--porcelain", "--untracked-files=all") + \
-        git("diff", "--no-ext-diff", "--no-textconv", "HEAD")
-    return hashlib.sha256(seen.encode("utf-8")).hexdigest()[:16] if seen else ""
+            return None
+        return done.stdout if done.returncode == 0 else None
+    listed = git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    if listed is None:
+        return ""
+    paths = sorted({path for path in listed.split("\0") if path and not _is_doc(path) and _in_scope(path, scope)})
+    present = [path for path in paths if (workspace / path).is_file()]
+    blobs = git("hash-object", "--stdin-paths", stdin="\n".join(present) + "\n") if present else ""
+    if blobs is None:
+        return ""
+    contents = dict(zip(present, blobs.split(), strict=False))
+    seen = "\n".join(f"{path} {contents.get(path, '-')}" for path in paths)
+    return hashlib.sha256(seen.encode("utf-8")).hexdigest()[:16]
 
 
 def _entry(title: str, text: str) -> str:
@@ -264,7 +307,7 @@ def _head(workspace: Path) -> str:
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
-def _changes(workspace: Path, base: str = "") -> str:
+def _changes(workspace: Path, base: str = "", scope: tuple[str, ...] = ()) -> str:
     """Lo que ha cambiado en el proyecto, para que el revisor lo tenga sin ejecutar nada (en Solo lectura, a
     algunos arneses no se les deja lanzar ni `git diff`). Incluye los archivos nuevos sin seguimiento y dice
     claramente si git no ha podido sacar los cambios, en vez de entregar un diff vacío."""
@@ -278,9 +321,10 @@ def _changes(workspace: Path, base: str = "") -> str:
         except (OSError, processes.subprocess.SubprocessError):
             return None
         return done.stdout.strip() if done.returncode == 0 else None
-    status = git("status", "--short", "--untracked-files=all", "--", ".", *SECRET_PATHSPECS)
+    where = [*(scope or (".",)), *SECRET_PATHSPECS]      # solo los archivos de la orden, si los dice
+    status = git("status", "--short", "--untracked-files=all", "--", *where)
     # Desde el commit en que empezó la orden: si quien construyó hizo commit, el revisor sigue viendo su trabajo
-    diff = git("diff", "--no-ext-diff", "--no-textconv", base or "HEAD", "--", ".", *SECRET_PATHSPECS)
+    diff = git("diff", "--no-ext-diff", "--no-textconv", base or "HEAD", "--", *where)
     if status is None or diff is None:
         return ("\n\n--- Cambios en el proyecto ---\nAGRO no pudo sacar los cambios con git (¿no es un repositorio "
                 "o no hay commits?). Revisa los archivos del encargo directamente.")
@@ -361,26 +405,42 @@ def _review(project: str, page: Page, workspace: Path, timeout_s: int, crew: str
         if not notes.strip():
             raise OrderError("Documenta la revisión de AGRO con criterios, hallazgos y comprobaciones.")
         _save(project, page, "verificar", ("Revisaron", crew), _entry("Revisión de AGRO", notes),
-              reviewed=_fingerprint(workspace))
+              reviewed=_fingerprint(workspace, _scope(page)))
         return "Revisión independiente de AGRO registrada. Falta el veredicto."
-    fingerprint = _fingerprint(workspace)
-    try:
-        who, report = crews.delegate_best(_brief(project, page, REVIEW_TASK, notes)
-                                          + _changes(workspace, _record(project, page).get("Base", "")),
-                                          Mode.READ_ONLY, workspace,
-                                          timeout_s, specialty="revisar", demanding=True, preferred=crew,
-                                          skip=writers if crew == "OpenCode" else (*writers, "OpenCode"))
-    except crews.NobodyAvailable as error:
-        reason = str(error).splitlines()[0]
-        _save(project, page, entry=_entry("Revisión: nadie disponible", reason))
-        if crews.LOCAL in writers:
-            raise OrderError(f"{reason} Escribiste tú parte de esta orden y no puedes revisarla: sigue con otra "
-                             "cosa y reintenta cuando vuelva el crédito, o anota la decisión al usuario con "
-                             "«veredicto» preguntar_al_usuario.") from error
-        raise crews.NobodyAvailable(
-            f"{reason} Revisa tú, de forma independiente (diff y pruebas), y registra esa revisión con "
-            "orden_encargar fase «revisar», cuadrilla «AGRO» e indicaciones con criterios, hallazgos y "
-            "comprobaciones. Después, el veredicto.") from error
+    fingerprint = _fingerprint(workspace, _scope(page))
+    brief = (_brief(project, page, REVIEW_TASK, notes)
+             + _changes(workspace, _record(project, page).get("Base", ""), _scope(page)))
+    skip = writers if crew == "OpenCode" else (*writers, "OpenCode")
+    for attempt in range(REVIEW_TRIES):
+        chosen = crew or _next_reviewer(skip)
+        try:
+            who, report = crews.delegate_best(brief, Mode.READ_ONLY, workspace, timeout_s, specialty="revisar",
+                                              demanding=True, preferred=chosen, skip=skip)
+        except crews.NobodyAvailable as error:
+            reason = str(error).splitlines()[0]
+            _save(project, page, entry=_entry("Revisión: nadie disponible", reason))
+            if crews.LOCAL in writers:
+                raise OrderError(f"{reason} Escribiste tú parte de esta orden y no puedes revisarla: sigue con otra "
+                                 "cosa y reintenta cuando vuelva el crédito, o anota la decisión al usuario con "
+                                 "«veredicto» preguntar_al_usuario.") from error
+            raise crews.NobodyAvailable(
+                f"{reason} Revisa tú, de forma independiente (diff y pruebas), y registra esa revisión con "
+                "orden_encargar fase «revisar», cuadrilla «AGRO» e indicaciones con criterios, hallazgos y "
+                "comprobaciones. Después, el veredicto.") from error
+        except crews.CrewError as error:     # le denegaron un permiso, falló…: la revisión pasa a la siguiente
+            if not chosen or attempt == REVIEW_TRIES - 1 or not _next_reviewer((*skip, chosen)):
+                raise
+            page = _save(project, page, entry=_entry(f"Revisión fallida de {chosen}", str(error).splitlines()[0]))
+            skip, crew = (*skip, chosen), ""
+            continue
+        if (who != "OpenCode" and not VERDICT_LINE.search(report) and attempt < REVIEW_TRIES - 1
+                and _next_reviewer((*skip, who))):        # a medias y hay otra revisora: que lo haga ella
+            page = _save(project, page, entry=_entry(f"Revisión incompleta de {who}", "Sin línea de veredicto: "
+                                                     "se trata como a medias y pasa a otra revisora.\n"
+                                                     + report[-1500:]))
+            skip, crew = (*skip, who), ""
+            continue
+        break
     complementary = who == "OpenCode"
     _save(project, page, None if complementary else "verificar",
           ("Complementaron" if complementary else "Revisaron", who), _entry(f"Revisión de {who}", report),
@@ -388,6 +448,13 @@ def _review(project: str, page: Page, workspace: Path, timeout_s: int, crew: str
     if complementary:
         return f"Revisión complementaria de OpenCode. Falta la revisión principal y el veredicto.\n{report}"
     return f"Revisión de {who} (en Solo lectura, sin cambios):\n{report}"
+
+
+def _next_reviewer(skip: tuple[str, ...]) -> str:
+    """La primera revisora del reparto, para saber a quién se le encarga (y saltarla si falla)."""
+    for name in crews.candidates("revisar", Mode.READ_ONLY, True, skip):
+        return "" if name == crews.LOCAL else name
+    return ""
 
 
 def verdict(project: str, order_id: str, decision: str, text: str, workspace: Path | None = None) -> str:
@@ -413,9 +480,11 @@ def verdict(project: str, order_id: str, decision: str, text: str, workspace: Pa
         _require_review(project, page)
         if record["Fase"] != "verificar" and not waiting:
             raise OrderError("La ronda actual aún no está lista para aceptar: falta su revisión.")
-        now = _fingerprint(workspace)
+        now = _fingerprint(workspace, _scope(page))
         if record.get("Revisado") and now and now != record["Revisado"]:
-            raise OrderError("El trabajo ha cambiado desde que se revisó: encarga otra revisión antes de aceptar.")
+            raise OrderError("El código ha cambiado desde que se revisó: encarga otra revisión antes de aceptar. "
+                             "(Retocar documentación, hacer commit de lo revisado o cambios de otras órdenes en "
+                             "otros archivos no cuentan.)")
     phase = {"aceptar": "cerrar", "devolver": "corregir"}[decision]
     _save(project, page, phase, entry=_entry(f"Veredicto de AGRO: {decision}", text), pending="")
     follow = {"aceptar": "Ciérrala con un resumen y guarda las lecciones que valgan.",

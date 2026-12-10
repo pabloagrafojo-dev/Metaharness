@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from ..engine import client, providers
+from ..harnesses import background
 from ..policy import audit
 from ..policy.modes import ACTIVE_MODE, MODE_NAMES, Mode, Risk, Verdict, verdict
 from ..tools import registry
@@ -21,6 +22,8 @@ from .recall import recall
 from .sessions import Session
 
 MAX_STEPS = 48      # controlar una aplicación gasta un paso por clic o tecla: 16 se quedaba corto
+AUTO_STRETCHES = 6  # en Automático, un turno sigue hasta 6 tramos de pasos antes de pararse a contar
+WAIT_SLICE_S = 5    # mientras espera a las cuadrillas, mira cada tanto si el usuario escribe o pulsa Detener
 OUT_OF_STEPS = ("[Aviso de AGRO: se acabaron los pasos de este turno. No llames a más funciones. Cuéntale al usuario, "
                 "sin adornar, qué has hecho de verdad, qué falta y dónde te has quedado, para que pueda decirte "
                 "que sigas.]")
@@ -154,7 +157,50 @@ def _advance(session: Session, steps: list[dict[str, str]]) -> dict[str, Any]:
         progress.finish(session.id)
 
 
+def _read_jobs(session: Session) -> bool:
+    """Mete en la conversación lo que han devuelto los encargos en paralelo. Devuelve si había algo."""
+    back = background.collect(session.id)
+    for job in back:
+        session.messages.append({"role": "user", "content": background.report(job)})
+        progress.done_step(session.id, {"tool": "encargos", "target": job.label,
+                                        "status": "error" if job.failed else "hecho",
+                                        "summary": f"Vuelve el encargo en paralelo: {job.label}."})
+    return bool(back)
+
+
+def _wait_for_crews(session: Session) -> bool:
+    """AGRO ya no tiene nada que hacer salvo esperar a las cuadrillas: espera sin gastar pasos hasta que vuelva
+    alguna, el usuario escriba o pulse Detener. Devuelve si hay algo nuevo que leer."""
+    while background.running(session.id):
+        live = background.running(session.id)
+        progress.working(session.id, "encargos", f"esperando a {len(live)} encargo(s) en paralelo")
+        if background.wait(session.id, WAIT_SLICE_S):
+            return True
+        if session.id in _stop_requests:
+            return False
+        with _busy_lock:
+            if _inbox.get(session.id):
+                return True
+    return background.wait(session.id, 0)
+
+
 def _loop(session: Session, steps: list[dict[str, str]]) -> dict[str, Any]:
+    """Un turno. En Automático, al acabarse un tramo de pasos sigue con otro (hasta AUTO_STRETCHES) en vez de
+    pararse a pedir «sigue»: el usuario ya le dejó trabajar solo."""
+    stretches = AUTO_STRETCHES if session.mode is Mode.AUTO else 1
+    for stretch in range(stretches):
+        result = _stretch(session, steps)
+        if result is not None:
+            return result
+        if stretch < stretches - 1:
+            steps.append({"tool": "pasos", "target": "", "status": "hecho",
+                          "summary": f"Tramo {stretch + 1} de {MAX_STEPS} pasos hecho; sigue (Automático)."})
+            progress.done_step(session.id, steps[-1])
+    return _out_of_steps(session, steps)
+
+
+def _stretch(session: Session, steps: list[dict[str, str]]) -> dict[str, Any] | None:
+    """Hasta MAX_STEPS pasos. Devuelve el turno si acaba, o None si se le acabaron los pasos."""
     checked = False
     for _ in range(MAX_STEPS):
         workspace = current_workspace()     # cada paso: si se acaba de crear un proyecto, ya se trabaja en él
@@ -175,6 +221,7 @@ def _loop(session: Session, steps: list[dict[str, str]]) -> dict[str, Any]:
             steps.append({"tool": "contexto", "target": "", "status": "hecho",
                           "summary": f"Conversación compactada{saved}."})
         _read_inbox(session)
+        _read_jobs(session)
         progress.thinking(session.id)
         message = client.chat(_with_instructions(session, workspace), registry.schemas())
         progress.thought(session.id, message.get("reasoning_content") or "", message.get("content") or "")
@@ -191,11 +238,16 @@ def _loop(session: Session, steps: list[dict[str, str]]) -> dict[str, Any]:
                 checked = True      # una sola vez: el modelo afirma haber hecho algo sin llamar a nada
                 session.messages.append({"role": "user", "content": UNBACKED})
                 continue
+            if background.running(session.id) or background.wait(session.id, 0):
+                # quedan cuadrillas trabajando: el turno no acaba hasta que vuelvan (o el usuario lo pare); lo que
+                # traigan, lo que escriba el usuario o Detener se atienden arriba, en el siguiente paso
+                _wait_for_crews(session)
+                continue
             return _turn(session, steps, reply=reply)
         session.pending = [_parse_call(call) for call in calls]   # antes de parar: cada llamada tendrá respuesta
         if session.id in _stop_requests:
             return _halt(session, steps)
-    return _out_of_steps(session, steps)
+    return None
 
 
 def _claims_without_acting(reply: str) -> bool:

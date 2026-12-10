@@ -260,7 +260,7 @@ const appendAIMsg = (role, text, meta = '', persist = true) => {
   const small = document.createElement('small'); small.textContent = meta;
   body.append(name, paragraph, small);
   if (role !== 'user' && !meta.startsWith('Función')) small.append(' ', speakButton(text));
-  item.append(avatar, body); container.append(item); container.scrollTop = container.scrollHeight;
+  item.append(avatar, body); container.append(item); revealLatest(container);
 };
 const recentActions = new Map();
 document.addEventListener('click', event => {
@@ -320,7 +320,7 @@ const showQuickReplies = (options, development) => {
       button.addEventListener('click', () => { row.remove(); sendAIPrompt(option, development); });
       row.append(button);
     });
-    list.append(row); list.scrollTop = list.scrollHeight;
+    list.append(row); revealLatest(list);
   });
 };
 // Cómo reacciona el avatar a la respuesta: pide permiso o pregunta → atento; habla → late; fallos → preocupado.
@@ -460,7 +460,7 @@ const followProgress = (sessionId, development) => {
       badges.forEach((item) => { item.querySelector('.agro-working-detail').classList.toggle('hidden', !open); item.querySelector('.agro-working-head').setAttribute('aria-expanded', String(open)); });
       tick(true);
     });
-    holder.append(badge); holder.scrollTop = holder.scrollHeight; return badge;
+    holder.append(badge); revealLatest(holder); return badge;
   });
   let timer = 0;
   let stopped = false;

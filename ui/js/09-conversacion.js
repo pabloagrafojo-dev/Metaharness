@@ -26,7 +26,7 @@ const appendMessage = (author, text, user = false) => {
   content.append(meta, bubble);
   article.append(avatar, content);
   messages.append(article);
-  messages.scrollTop = messages.scrollHeight;
+  revealLatest(messages);
 };
 
 $('#devComposer')?.addEventListener('submit', (event) => {

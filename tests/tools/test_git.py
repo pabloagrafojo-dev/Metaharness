@@ -26,6 +26,8 @@ def test_commit_only_the_given_paths(repo: Workspace) -> None:
 def test_commit_needs_a_message_and_stays_inside_the_project(repo: Workspace) -> None:
     with pytest.raises(ToolError):
         git.git_commit(repo, {"message": " "})
+    with pytest.raises(ToolError, match="qué archivos"):
+        git.git_commit(repo, {"message": "Todo de golpe"})
     with pytest.raises(WorkspaceError):
         git.git_commit(repo, {"message": "x", "paths": ["../fuera.txt"]})
 
@@ -40,12 +42,14 @@ def test_paths_commit_leaves_what_was_already_staged_out(repo: Workspace) -> Non
     assert committed == ["a.txt"]
 
 
-def test_commit_all_never_includes_secret_files(repo: Workspace) -> None:
+def test_a_commit_never_includes_secret_files_even_when_named(repo: Workspace) -> None:
     (repo.root / "codigo.py").write_text("x = 1", encoding="utf-8")
     (repo.root / ".ENV").write_text("TOKEN=secreto", encoding="utf-8")
     (repo.root / "certs").mkdir()
     (repo.root / "certs" / "server.key").write_text("clave", encoding="utf-8")
-    git.git_commit(repo, {"message": "Todo"})
+    with pytest.raises(WorkspaceError):
+        git.git_commit(repo, {"message": "Todo", "paths": ["codigo.py", ".ENV"]})
+    git.git_commit(repo, {"message": "Todo", "paths": ["codigo.py", "certs"]})
     committed = subprocess.run(["git", "show", "--name-only", "--format="], cwd=repo.root, capture_output=True,
                                text=True, check=True).stdout.split()
     assert committed == ["codigo.py"]

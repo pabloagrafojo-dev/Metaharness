@@ -1,3 +1,4 @@
+import json
 import os
 import stat
 import sys
@@ -178,7 +179,10 @@ def test_tasks_passed_as_arguments_never_go_through_cmd(tmp_path: Path, monkeypa
     assert arguments[:2] == ["opencode.exe", "run"] and arguments[-3:] == ["--agent", "plan", "busca"] and stdin is None
     assert crews.OPENCODE_MODEL in arguments and crews.OPENCODE_MODEL.endswith("-free")
     arguments, _ = crews.CREWS["Antigravity"].build("agy.exe", "revisa", Mode.READ_ONLY)
-    assert arguments == ["agy.exe", "-p", "revisa", "--model", "gemini-4-neon-high", "--mode", "plan"]
+    assert arguments == ["agy.exe", "-p", crews.HEADLESS_NOTE + "revisa", "--model", "gemini-4-neon-high",
+                         "--mode", "plan"]
+    arguments, _ = crews.CREWS["Antigravity"].build("agy.exe", "programa", Mode.AUTO)
+    assert arguments[-2:] == ["auto", "--sandbox"] and arguments[2] == "programa"
 
 
 def test_crews_bundled_inside_desktop_apps_are_found(tmp_path: Path) -> None:
@@ -273,3 +277,18 @@ def test_each_claude_task_gets_its_own_mcp_config(tmp_path: Path, monkeypatch) -
     paths = [Path(arguments[arguments.index("--mcp-config") + 1]) for arguments in (first, second)]
     assert paths[0] != paths[1] and all(path.is_file() for path in paths)
     assert not any(str(tmp_path / "data") in str(path) for path in paths)
+
+
+def test_antigravity_gets_read_access_to_the_project_once(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(crews, "_home", lambda: tmp_path)
+    settings = tmp_path / ".gemini" / "antigravity-cli" / "settings.json"
+    settings.parent.mkdir(parents=True)
+    settings.write_text(json.dumps({"permissions": {"allow": [f"read_file({tmp_path / 'docs'})"]}}), encoding="utf-8")
+    project = tmp_path / "GitHub" / "app"
+    project.mkdir(parents=True)
+    assert crews._antigravity_reads(project) is True
+    assert crews._antigravity_reads(project / ".") is False
+    rules = json.loads(settings.read_text(encoding="utf-8"))["permissions"]["allow"]
+    assert rules == [f"read_file({tmp_path / 'docs'})", f"read_file({project.resolve()})"]
+    (tmp_path / "docs" / "sub").mkdir(parents=True)
+    assert crews._antigravity_reads(tmp_path / "docs" / "sub") is False        # ya la cubre la regla de docs

@@ -186,10 +186,52 @@ def _opencode(executable: str, task: str, mode: Mode) -> tuple[list[str], str | 
 ANTIGRAVITY_MODEL = "gemini-4-neon-high"   # Neon, el que mejor audita y programa (nombre de `agy models`)
 
 
+HEADLESS_NOTE = (
+    "Trabajas sin ventana: nadie puede aprobarte permisos. No ejecutes órdenes (pruebas, build, npm, git…): te "
+    "las denegarían y el encargo fallaría entero. Lee los archivos y los cambios que van en este encargo; si te "
+    "hace falta el resultado de unas pruebas, dilo en tu informe y AGRO las lanza.\n\n")
+
+
 def _antigravity(executable: str, task: str, mode: Mode) -> tuple[list[str], str | None]:
-    """`agy -p` con la entrada cerrada: en Windows se queda esperando si la entrada sigue abierta."""
-    return [executable, "-p", _as_argument(task), "--model", ANTIGRAVITY_MODEL,
-            "--mode", "plan" if proposes_only(mode) else "accept-edits"], None
+    """`agy -p` con la entrada cerrada: en Windows se queda esperando si la entrada sigue abierta. Sin ventana, en
+    «plan» y «accept-edits» agy deniega cualquier orden aunque su configuración la permita: el encargo le avisa
+    de no lanzarlas. En Automático va en «auto» con su caja de seguridad, que sí las ejecuta."""
+    if proposes_only(mode):
+        return [executable, "-p", _as_argument(HEADLESS_NOTE + task), "--model", ANTIGRAVITY_MODEL,
+                "--mode", "plan"], None
+    if mode is Mode.AUTO:     # «auto» ejecuta órdenes dentro de su caja de seguridad: pruebas y build sin ventana
+        return [executable, "-p", _as_argument(task), "--model", ANTIGRAVITY_MODEL, "--mode", "auto",
+                "--sandbox"], None
+    return [executable, "-p", _as_argument(HEADLESS_NOTE + task), "--model", ANTIGRAVITY_MODEL,
+            "--mode", "accept-edits"], None
+
+
+def antigravity_settings() -> Path:
+    return _home() / ".gemini" / "antigravity-cli" / "settings.json"
+
+
+def _antigravity_reads(workspace: Path) -> bool:
+    """Que agy pueda leer la carpeta del proyecto: sin ventana, leer fuera de sus carpetas de confianza también se
+    le deniega. Añade la regla de lectura de esa carpeta si ninguna la cubre (solo lectura; nada más). Devuelve si
+    tuvo que añadirla."""
+    path = antigravity_settings()
+    if not path.parent.is_dir():
+        return False
+    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    if not isinstance(data, dict):
+        return False
+    rules = data.setdefault("permissions", {}).setdefault("allow", [])
+    root = os.path.normcase(str(workspace.resolve()))
+    for rule in rules:
+        match = re.fullmatch(r"read_file\((.+)\)", str(rule))
+        if match:
+            covered = os.path.normcase(match.group(1).rstrip("\\/"))
+            if root == covered or root.startswith(covered + os.sep):
+                return False
+    rules.append(f"read_file({workspace.resolve()})")
+    atomic.write_json(path, data)
+    log.info("Antigravity puede leer ahora %s.", workspace)
+    return True
 
 
 ARGUMENT_LIMIT = 24_000     # Windows corta la línea de órdenes en 32 767 caracteres (WinError 206)
@@ -433,6 +475,11 @@ def delegate(name: str, task: str, mode: Mode, workspace: Path, timeout_s: int) 
     until = resting_until(name)
     if until:
         raise CrewExhausted(f"{name} está sin crédito hasta las {time.strftime('%H:%M', time.localtime(until))}.")
+    if name == "Antigravity":
+        try:
+            _antigravity_reads(workspace)
+        except (OSError, ValueError) as error:
+            log.warning("No se pudo dar a Antigravity lectura de %s: %s", workspace, error)
     scratch = _scratch.set([])
     try:
         arguments, stdin = crew.build(report["path"], CONTRACT + _office() + "\n--- Encargo ---\n" + task, mode)
